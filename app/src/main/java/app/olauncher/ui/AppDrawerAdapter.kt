@@ -148,7 +148,7 @@ class AppDrawerAdapter(
         if (actionApp == null) return false
         val position = actionPosition
         actionApp = null
-        if (position != RecyclerView.NO_POSITION) notifyItemChanged(position, SEARCH_STYLE)
+        if (position != RecyclerView.NO_POSITION) notifyItemChanged(position)
         return true
     }
 
@@ -161,7 +161,7 @@ class AppDrawerAdapter(
             closeSearchActions()
             actionApp = app
             showThunderHints(false)
-            notifyItemChanged(actionPosition, SEARCH_STYLE)
+            notifyItemChanged(actionPosition)
         }
         return true
     }
