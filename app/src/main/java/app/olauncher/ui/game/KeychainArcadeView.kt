@@ -23,6 +23,7 @@ import app.olauncher.helper.getColorFromAttr
 import app.olauncher.ui.WallpaperThemeColors
 import androidx.core.graphics.ColorUtils
 import kotlin.math.roundToInt
+import kotlin.random.Random
 
 internal class KeychainArcadeView(
     context: Context,
@@ -216,11 +217,24 @@ internal class KeychainArcadeView(
             0 -> {
                 val display = FrameLayout(context)
                 buildShell(display).also {
-                    display.addView(ThunderGameView(context, exit = {}), LayoutParams(-1, -1))
+                    val blocks = ThunderBlocks(Random(7))
+                    for (offset in intArrayOf(-3, 2, -1, 3, 0)) {
+                        blocks.move(offset)
+                        blocks.drop()
+                    }
+                    val view = ThunderGameView(context, blocks.snapshot(), exit = {}, gameplayPreview = true)
+                    display.addView(view, LayoutParams(-1, -1))
                 }
             }
-            1 -> BoltFourView(context, pausedFour) {}
-            else -> BoltSnakeView(context) {}
+            1 -> {
+                val four = BoltFour()
+                for (column in intArrayOf(3, 2, 4, 3, 2, 4, 3, 5, 4, 2, 5, 1)) {
+                    four.shift(column - four.column)
+                    four.drop()
+                }
+                BoltFourView(context, four.snapshot()) {}
+            }
+            else -> BoltSnakeView(context, gameplayPreview = true) {}
         }
         handheld.measure(
             MeasureSpec.makeMeasureSpec(availableWidth, MeasureSpec.EXACTLY),
@@ -391,7 +405,7 @@ internal class KeychainArcadeView(
     }
 
     private fun launchSnake() {
-        val view = BoltSnakeView(context, ::showMenu)
+        val view = BoltSnakeView(context, exit = ::showMenu)
         snake = view
         menu.visibility = GONE
         setBackgroundColor(0xAE080D13.toInt())

@@ -24,14 +24,18 @@ import app.olauncher.R
 import app.olauncher.ui.LauncherMotion
 import kotlin.math.roundToInt
 
-internal class BoltSnakeView(context: Context, exit: () -> Unit) : LinearLayout(context) {
+internal class BoltSnakeView(
+    context: Context,
+    private val gameplayPreview: Boolean = false,
+    exit: () -> Unit,
+) : LinearLayout(context) {
     private val ink = 0xFF153A51.toInt()
     private val lcd = 0xFFC0DDE2.toInt()
     private val prefs = context.getSharedPreferences("bolt_snake", Context.MODE_PRIVATE)
     private var best = prefs.getInt("best", 0)
     private var soundOn = prefs.getBoolean("sound", true)
     private var tone: ToneGenerator? = null
-    private var game: BoltSnake? = null
+    private var game: BoltSnake? = if (gameplayPreview) BoltSnake.gameplayPreview() else null
     private var running = false
     private var smoothMovement = false
     private var previousBody: List<Int> = emptyList()
@@ -211,8 +215,9 @@ internal class BoltSnakeView(context: Context, exit: () -> Unit) : LinearLayout(
         val run = game
         board.visibility = if (run == null) View.INVISIBLE else View.VISIBLE
         stats.visibility = board.visibility
-        if (run != null) stats.text = context.getString(R.string.bolt_snake_stats, run.score, best)
+        if (run != null) stats.text = context.getString(R.string.bolt_snake_stats, run.score, maxOf(best, run.score))
         val prompt = when {
+            gameplayPreview -> null
             run == null -> R.string.bolt_snake_start_prompt
             run.finished && run.food == null -> R.string.bolt_snake_won
             run.finished -> R.string.bolt_snake_game_over

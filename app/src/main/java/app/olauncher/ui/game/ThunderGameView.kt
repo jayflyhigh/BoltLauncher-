@@ -31,11 +31,12 @@ internal class ThunderGameView(
     context: Context,
     restoredState: ThunderBlocks.State? = null,
     private val exit: () -> Unit,
+    gameplayPreview: Boolean = false,
 ) : LinearLayout(context) {
     private val settings = context.getSharedPreferences("thunder_blocks", Context.MODE_PRIVATE)
     private var game = ThunderBlocks(state = restoredState)
     private var best = max(settings.getLong("best", 0L), game.score)
-    private var paused = restoredState != null
+    private var paused = restoredState != null && !gameplayPreview
     private var musicEnabled = settings.getBoolean("music", true)
     private var soundEnabled = settings.getBoolean("sound", true)
     private val density = resources.displayMetrics.density

@@ -57,5 +57,16 @@ internal class BoltSnake(private val random: Random = Random.Default) {
     companion object {
         const val WIDTH = 14
         const val HEIGHT = 16
+
+        fun gameplayPreview() = BoltSnake(Random(7)).apply {
+            segments.clear()
+            segments.addAll(listOf(
+                5 * WIDTH + 9, 5 * WIDTH + 8, 5 * WIDTH + 7,
+                6 * WIDTH + 7, 7 * WIDTH + 7, 8 * WIDTH + 7,
+                8 * WIDTH + 6, 8 * WIDTH + 5, 8 * WIDTH + 4,
+            ))
+            food = 5 * WIDTH + 11
+            score = segments.size - 3
+        }
     }
 }
