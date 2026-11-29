@@ -2063,7 +2063,13 @@ class AppDrawerFragment : BaseFragment() {
         } else {
             DialogHomeSettingsBinding.inflate(inflater).also(::styleHomeMenuRows).root
         }
-        return menu.findViewById(action.rowId)
+        return menu.findViewById<TextView>(action.rowId).apply {
+            val iconSize = resources.getDimensionPixelSize(R.dimen.bolt_result_icon_size)
+            val (start, top, end, bottom) = compoundDrawablesRelative
+            val fitted = start?.fitLauncherIcon(iconSize, iconSize)
+            fitted?.setBounds(0, 0, iconSize, iconSize)
+            setCompoundDrawablesRelative(fitted, top, end, bottom)
+        }
     }
 
     @RequiresApi(Build.VERSION_CODES.O_MR1)

@@ -242,8 +242,8 @@ class ContactSearchAdapter(
             binding.root.addView(labels, FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT,
                 android.view.Gravity.CENTER_VERTICAL).apply {
-                marginStart = (68 * density).toInt()
-                marginEnd = (24 * density).toInt()
+                marginStart = binding.root.resources.getDimensionPixelSize(R.dimen.bolt_result_title_start_inset)
+                marginEnd = binding.root.resources.getDimensionPixelSize(R.dimen.bolt_result_title_end_inset)
             })
             binding.root.addView(initial, FrameLayout.LayoutParams(binding.appIcon.layoutParams as FrameLayout.LayoutParams))
             val radius = (36f * 18f / 52f) * binding.root.resources.displayMetrics.density

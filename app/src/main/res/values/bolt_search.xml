@@ -66,6 +66,10 @@
     <string name="bolt_power_menu" translatable="false">Power Menu</string>
     <string name="bolt_power_menu_unavailable" translatable="false">Android’s power menu is unavailable.</string>
     <dimen name="bolt_result_row_margin">2dp</dimen>
+    <dimen name="bolt_result_icon_size">36dp</dimen>
+    <dimen name="bolt_result_icon_inset">16dp</dimen>
+    <dimen name="bolt_result_title_start_inset">68dp</dimen>
+    <dimen name="bolt_result_title_end_inset">24dp</dimen>
     <dimen name="bolt_result_dock_gap">3dp</dimen>
     <string name="bolt_paper_notebook" translatable="false">Paper Notebook</string>
 </resources>

@@ -1,12 +1,16 @@
 package app.olauncher.ui
 
 import android.content.Context
+import android.graphics.Color
 import android.view.View
 import android.view.ViewGroup
 import android.widget.TextView
+import androidx.core.graphics.ColorUtils
 import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.RecyclerView
 import app.olauncher.R
+import app.olauncher.data.Prefs
+import app.olauncher.helper.getColorFromAttr
 
 internal enum class HomeMenuAction(
     val rowId: Int,
@@ -65,13 +69,73 @@ internal class HomeSettingsSearchAdapter(
         val action = HomeMenuAction.entries[viewType]
         val row = createRow(parent.context, action)
         (row.parent as ViewGroup).removeView(row)
+        styleSearchResult(row)
         row.visibility = View.VISIBLE
+        val resources = row.resources
+        val iconInset = resources.getDimensionPixelSize(R.dimen.bolt_result_icon_inset)
+        val iconSize = resources.getDimensionPixelSize(R.dimen.bolt_result_icon_size)
+        val titleStart = resources.getDimensionPixelSize(R.dimen.bolt_result_title_start_inset)
+        val titleEnd = resources.getDimensionPixelSize(R.dimen.bolt_result_title_end_inset)
+        val rowMargin = resources.getDimensionPixelSize(R.dimen.bolt_result_row_margin)
+        row.minimumHeight = resources.getDimensionPixelSize(R.dimen.bolt_search_result_height)
+        row.minHeight = row.minimumHeight
+        row.setPaddingRelative(iconInset, 0, titleEnd, 0)
+        row.compoundDrawablePadding = titleStart - iconInset - iconSize
         row.layoutParams = RecyclerView.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT,
             ViewGroup.LayoutParams.WRAP_CONTENT,
-        )
+        ).apply {
+            topMargin = rowMargin
+            bottomMargin = rowMargin
+        }
         row.setOnClickListener { open(action) }
         return Holder(row)
+    }
+
+    private fun styleSearchResult(row: TextView) {
+        val context = row.context
+        val wallpaper = WallpaperThemeColors.from(context)
+        val preferred = context.getColorFromAttr(R.attr.boltResultTextColor)
+        val backing = if (ColorUtils.calculateLuminance(preferred) > 0.5) Color.BLACK else Color.WHITE
+        val panel = wallpaper?.panel ?: context.getColorFromAttr(R.attr.boltPanelColor)
+        val panelEnd = wallpaper?.panelEnd ?: context.getColorFromAttr(R.attr.boltPanelEndColor)
+        val cozyQuest = Prefs(context).launcherTheme == Prefs.LauncherTheme.COZY_QUEST
+        val rowTop = wallpaper?.row ?: if (cozyQuest) Color.TRANSPARENT
+            else context.getColorFromAttr(R.attr.boltRowColor)
+        val rowBottom = wallpaper?.row ?: if (cozyQuest) Color.TRANSPARENT
+            else context.getColorFromAttr(R.attr.boltRowBottomColor)
+        val surfaces = listOf(panel, panelEnd.takeUnless { it == 0 } ?: panel).flatMap { color ->
+            val opaquePanel = ColorUtils.compositeColors(color, backing)
+            listOf(
+                ColorUtils.compositeColors(rowTop, opaquePanel),
+                ColorUtils.compositeColors(rowBottom, opaquePanel),
+            )
+        }
+        fun minimumContrast(text: Int): Double = surfaces.minOf { surface ->
+            // Match the white press overlay used by the other search results.
+            val press = 0x26FFFFFF
+            minOf(
+                ColorUtils.calculateContrast(text, surface),
+                ColorUtils.calculateContrast(
+                    ColorUtils.compositeColors(press, ColorUtils.compositeColors(text, surface)),
+                    ColorUtils.compositeColors(press, surface),
+                ),
+            )
+        }
+        row.setTextColor(when {
+            minimumContrast(preferred) >= 4.5 -> preferred
+            minimumContrast(Color.WHITE) > minimumContrast(Color.BLACK) -> Color.WHITE
+            else -> Color.BLACK
+        })
+        when {
+            wallpaper != null -> row.background = wallpaper.rowBackground(context)
+            cozyQuest -> row.setBackgroundResource(R.drawable.bolt_cozy_selected)
+            else -> row.setBackgroundResource(R.drawable.bolt_search_best_match)
+        }
+        row.foreground = androidx.appcompat.content.res.AppCompatResources.getDrawable(
+            context, R.drawable.bolt_result_press,
+        )
+        LauncherMotion.configureResultPress(row)
     }
 
     // The action-specific view type binds the same menu row for the lifetime of the holder.
