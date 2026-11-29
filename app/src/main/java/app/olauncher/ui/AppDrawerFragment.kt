@@ -162,6 +162,8 @@ class AppDrawerFragment : BaseFragment() {
     private lateinit var contactResults: ConcatAdapter
     private lateinit var normalResults: ConcatAdapter
     private val contactsFirst get() = normalResults.adapters.firstOrNull() === contactResults
+    private lateinit var settingsResults: HomeSettingsSearchAdapter
+    private lateinit var settingsSection: SearchSectionAdapter
     private lateinit var calculatorResult: CalculatorResultAdapter
     private var calculatorQuery: String? = null
     private var calculatorOpen = false
@@ -728,8 +730,13 @@ class AppDrawerFragment : BaseFragment() {
                     offersWebFallback(query) -> openWebSearch(query)
                     adapter.committedQuery == query -> {
                         val app = adapter.enterHighlightedResult?.takeIf { it in adapter.currentList }
-                        if (app != null) launchResult(app)
-                        else if (query.isBlank() || flag != Constants.FLAG_LAUNCH_APP) adapter.launchFirstInList()
+                        val setting = settingsResults.firstResult
+                        when {
+                            app != null -> launchResult(app)
+                            setting != null -> selectHomeMenuResult(setting)
+                            query.isBlank() || flag != Constants.FLAG_LAUNCH_APP -> adapter.launchFirstInList()
+                            else -> Unit
+                        }
                     }
                 }
             }
@@ -946,8 +953,8 @@ class AppDrawerFragment : BaseFragment() {
         binding.calculatorPad.isVisible = calculatorOpen
         binding.recyclerView.updateRowMotion(searchAvailable)
         updateDockButtons()
-        updateSearchStatus()
         refreshDestinations()
+        updateSearchStatus()
     }
 
     private fun setThunderMode(enabled: Boolean, animate: Boolean = true) {
@@ -1201,7 +1208,8 @@ class AppDrawerFragment : BaseFragment() {
 
     private fun hasEmptySearchResults(query: String): Boolean {
         return expanded && flag == Constants.FLAG_LAUNCH_APP && searchRename == null &&
-            query.isNotBlank() && adapter.committedQuery == query && adapter.itemCount == 0 &&
+            query.isNotBlank() && settingsResults.itemCount == 0 &&
+            adapter.committedQuery == query && adapter.itemCount == 0 &&
             (thunderMode || !hasContactsPermission() || contactsLoadFailed ||
                 (contactsLoaded && contactsAdapter.committedQuery == query && contactsAdapter.itemCount == 0))
     }
@@ -1238,8 +1246,14 @@ class AppDrawerFragment : BaseFragment() {
             return
         }
         val query = currentResultsQuery()
+        settingsResults.filter(
+            query.takeIf { !destinationsOnly && canOpenWebSearch(it) }.orEmpty(),
+            canCustomizeWallpaper(),
+        )
+        settingsSection.show(settingsResults.itemCount > 0)
         updateCalculatorResult(query)
         val showTypoHints = expanded && !thunderMode && searchRename == null && query.isNotBlank() &&
+            settingsResults.itemCount == 0 &&
             adapter.committedQuery == query && !adapter.hasDirectMatches &&
             (flag != Constants.FLAG_LAUNCH_APP || !hasContactsPermission() ||
                 (contactsAdapter.committedQuery == query && !contactsAdapter.hasDirectMatches))
@@ -1849,6 +1863,23 @@ class AppDrawerFragment : BaseFragment() {
         menu.homeOptions.isVisible = !showAppearance
         menu.appearanceOptions.isVisible = showAppearance
         if (showAppearance) dialog.setOnCancelListener { showHomeSettings() }
+        styleHomeMenuRows(menu)
+        for (action in HomeMenuAction.entries) {
+            val row = menu.root.findViewById<TextView>(action.rowId)
+            row.isVisible = action != HomeMenuAction.SCAN_WALLPAPER || canCustomizeWallpaper()
+            row.setOnClickListener {
+                dialog.dismiss()
+                openHomeMenuAction(action)
+            }
+        }
+        dialog.setOnDismissListener { LauncherMotion.reset(menu.root) }
+        if (showAppearance) dialog.setCanceledOnTouchOutside(false)
+        dialog.show()
+        dialog.applyWallpaperBackground()
+        LauncherMotion.revealForTheme(menu.root, prefs.launcherTheme)
+    }
+
+    private fun styleHomeMenuRows(menu: DialogHomeSettingsBinding) {
         val menuRows = with(menu) {
             listOf(appearance, launcherSettings, systemSettings, launcherTheme, setWallpaper, scanWallpaper, powerMenu)
         }
@@ -1902,11 +1933,9 @@ class AppDrawerFragment : BaseFragment() {
             menu.powerMenu.setThemeTileIcon(R.drawable.bolt_power_menu_icon)
         } else {
             val tintAttr = if (wallpaperColorsActive) R.attr.boltResultActionColor else R.attr.boltHomeMenuTextColor
-            val tint = ColorStateList.valueOf(builder.context.getColorFromAttr(tintAttr))
+            val tint = ColorStateList.valueOf(menu.root.context.getColorFromAttr(tintAttr))
             val iconTint = wallpaperColors?.let { ColorStateList.valueOf(it.accent) } ?: tint
-            listOf(menu.appearance, menu.launcherSettings, menu.systemSettings, menu.launcherTheme, menu.setWallpaper, menu.scanWallpaper, menu.powerMenu).forEach {
-                tintCompoundDrawables(it, iconTint)
-            }
+            menuRows.forEach { tintCompoundDrawables(it, iconTint) }
         }
         menuRows.forEachIndexed { index, row ->
             val icons = row.compoundDrawablesRelative
@@ -1918,49 +1947,41 @@ class AppDrawerFragment : BaseFragment() {
             }
             row.setCompoundDrawablesRelativeWithIntrinsicBounds(fitted[0], fitted[1], fitted[2], fitted[3])
         }
-        menu.appearance.setOnClickListener {
-            dialog.dismiss()
-            showHomeSettings(showAppearance = true)
-        }
-        menu.launcherSettings.setOnClickListener {
-            dialog.dismiss()
-            findNavController().navigate(R.id.action_mainFragment_to_settingsFragment)
-        }
-        menu.systemSettings.setOnClickListener {
-            dialog.dismiss()
-            try {
-                startActivity(Intent(android.provider.Settings.ACTION_SETTINGS))
-            } catch (_: ActivityNotFoundException) {
-                requireContext().showToast(getString(R.string.bolt_system_settings_unavailable))
+    }
+
+    private fun openHomeMenuAction(action: HomeMenuAction) {
+        when (action) {
+            HomeMenuAction.APPEARANCE -> showHomeSettings(showAppearance = true)
+            HomeMenuAction.LAUNCHER_SETTINGS -> findNavController().navigate(
+                if (isHomePage) R.id.action_mainFragment_to_settingsFragment
+                else R.id.action_appListFragment_to_settingsFragment2,
+            )
+            HomeMenuAction.SYSTEM_SETTINGS -> {
+                try {
+                    startActivity(Intent(android.provider.Settings.ACTION_SETTINGS))
+                } catch (_: ActivityNotFoundException) {
+                    requireContext().showToast(getString(R.string.bolt_system_settings_unavailable))
+                }
             }
-        }
-        menu.launcherTheme.setOnClickListener {
-            dialog.dismiss()
-            showThemePicker()
-        }
-        menu.setWallpaper.setOnClickListener {
-            dialog.dismiss()
-            val manager = WallpaperManager.getInstance(requireContext())
-            if (manager.isWallpaperSupported && manager.isSetWallpaperAllowed) {
-                chooseWallpaperImage(pickHomeWallpaper)
-            } else {
-                requireContext().showToast(getString(R.string.bolt_set_wallpaper_unavailable))
+            HomeMenuAction.THEME -> showThemePicker()
+            HomeMenuAction.SET_WALLPAPER -> {
+                val manager = WallpaperManager.getInstance(requireContext())
+                if (manager.isWallpaperSupported && manager.isSetWallpaperAllowed) {
+                    chooseWallpaperImage(pickHomeWallpaper)
+                } else {
+                    requireContext().showToast(getString(R.string.bolt_set_wallpaper_unavailable))
+                }
             }
+            HomeMenuAction.SCAN_WALLPAPER -> showWallpaperScanOptions()
+            HomeMenuAction.POWER_MENU -> openPowerMenu()
         }
-        menu.scanWallpaper.isVisible = prefs.launcherTheme == Prefs.LauncherTheme.DEFAULT
-        menu.scanWallpaper.setOnClickListener {
-            dialog.dismiss()
-            showWallpaperScanOptions()
-        }
-        menu.powerMenu.setOnClickListener {
-            dialog.dismiss()
-            openPowerMenu()
-        }
-        dialog.setOnDismissListener { LauncherMotion.reset(menu.root) }
-        if (showAppearance) dialog.setCanceledOnTouchOutside(false)
-        dialog.show()
-        dialog.applyWallpaperBackground()
-        LauncherMotion.revealForTheme(menu.root, prefs.launcherTheme)
+    }
+
+    private fun selectHomeMenuResult(action: HomeMenuAction) {
+        if (!canOpenWebSearch(currentResultsQuery()) || destinationsOnly ||
+            (action == HomeMenuAction.SCAN_WALLPAPER && !canCustomizeWallpaper())) return
+        binding.search.hideKeyboard()
+        openHomeMenuAction(action)
     }
 
     private fun canCustomizeWallpaper(): Boolean =
@@ -2510,7 +2531,10 @@ class AppDrawerFragment : BaseFragment() {
         destinationAdapter = SearchDestinationAdapter(::selectDestination, { activateAlias(it) }, { editAlias(it) })
         appResults = ConcatAdapter(adapter, appsSection)
         contactResults = ConcatAdapter(contactsAdapter, contactsSection)
-        normalResults = ConcatAdapter(appResults, contactResults)
+        settingsResults = HomeSettingsSearchAdapter(requireContext(), ::styleHomeMenuRows, ::selectHomeMenuResult)
+        settingsSection = SearchSectionAdapter(getString(R.string.bolt_settings_section))
+        // Nonempty queries lay out bottom-first, so settings appear above both result groups.
+        normalResults = ConcatAdapter(appResults, contactResults, settingsResults, settingsSection)
         calculatorQuery = null
         calculatorResult = CalculatorResultAdapter { wallpaperColors }
         searchResults = ConcatAdapter(calculatorResult, normalResults, destinationAdapter)
