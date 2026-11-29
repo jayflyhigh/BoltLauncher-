@@ -86,7 +86,7 @@ internal class BoltSnakeView(context: Context, exit: () -> Unit) : LinearLayout(
                 prefs.edit().putInt("best", best).apply()
             }
             refresh()
-            if (running) postDelayed(this, (220L - run.score / 4 * 15L).coerceAtLeast(85L))
+            if (running) scheduleTick(run.score)
         }
     }
 
@@ -153,7 +153,12 @@ internal class BoltSnakeView(context: Context, exit: () -> Unit) : LinearLayout(
         if (game?.finished != false) game = BoltSnake()
         running = true
         refresh()
-        postDelayed(tick, 220L)
+        scheduleTick(game?.score ?: 0)
+    }
+
+    private fun scheduleTick(score: Int) {
+        val delay = (300L - score / 4 * 15L).coerceAtLeast(85L)
+        postDelayed(tick, delay)
     }
 
     private fun toggleSound() {
