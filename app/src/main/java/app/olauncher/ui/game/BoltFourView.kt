@@ -22,10 +22,32 @@ internal class BoltFourView(
     back: () -> Unit,
 ) : LinearLayout(context) {
     private var game = BoltFour(state)
+    private var cpu = state?.cpu ?: true
+    private var choosingMode = state?.choosingMode ?: true
+    private val cpuTurn get() = !choosingMode && cpu && game.player == 2 && !game.isOver
+    private val cpuMove = Runnable {
+        if (cpuTurn) {
+            val column = game.cpuColumn()
+            if (column != null) {
+                game.shift(column - game.column)
+                game.drop()
+                refresh()
+            }
+        }
+    }
     private val ink = 0xFF203A32.toInt()
     private val lcd = 0xFFC5D288.toInt()
     private val accent = 0xFF234D92.toInt()
     private val status = label(14f)
+    private val cpuOption = modeOption(R.string.bolt_four_cpu)
+    private val twoPlayerOption = modeOption(R.string.bolt_four_two_players)
+    private val modeOptions = LinearLayout(context).apply {
+        gravity = Gravity.CENTER
+        for (option in listOf(cpuOption, twoPlayerOption)) {
+            addView(option, LayoutParams(0, dp(48), 1f).apply { setMargins(dp(3), 0, dp(3), 0) })
+        }
+    }
+    private val legend = label(11f)
     private val board = object : View(context) {
         private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
 
@@ -87,10 +109,9 @@ internal class BoltFourView(
             addView(status.apply {
                 accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
             }, LayoutParams(-1, dp(34)))
+            addView(modeOptions, LayoutParams(-1, 0, 1f))
             addView(board, LayoutParams(-1, 0, 1f))
-            addView(label(11f).apply {
-                text = context.getString(R.string.bolt_four_legend)
-            }, LayoutParams(-1, dp(26)))
+            addView(legend, LayoutParams(-1, dp(26)))
         }
         addView(screen, LayoutParams(-1, 0, 1f).apply { setMargins(0, dp(9), 0, dp(8)) })
 
@@ -100,7 +121,7 @@ internal class BoltFourView(
             key(R.string.arcade_right, "▶") { move(1) },
         ))
         addView(keys(
-            key(R.string.bolt_four_new_game) { game = BoltFour(); refresh() },
+            key(R.string.bolt_four_new_game, action = ::chooseMode),
             key(R.string.arcade_picker_title, action = back),
         ))
         refresh()
@@ -113,38 +134,89 @@ internal class BoltFourView(
         )
     }
 
-    fun snapshot() = game.snapshot()
+    override fun onAttachedToWindow() {
+        super.onAttachedToWindow()
+        if (cpuTurn) postDelayed(cpuMove, 300L)
+    }
+
+    override fun onDetachedFromWindow() {
+        removeCallbacks(cpuMove)
+        super.onDetachedFromWindow()
+    }
+
+    fun snapshot() = game.snapshot().copy(cpu = cpu, choosingMode = choosingMode)
+
+    private fun chooseMode() {
+        removeCallbacks(cpuMove)
+        game = BoltFour()
+        choosingMode = true
+        refresh()
+    }
 
     private fun move(step: Int) {
-        game.shift(step)
+        if (cpuTurn) return
+        if (choosingMode) cpu = step < 0 else game.shift(step)
         refresh()
     }
 
     private fun drop() {
-        if (game.isOver) return
-        if (game.drop()) refresh()
-        else {
+        if (choosingMode) {
+            choosingMode = false
+            refresh()
+            return
+        }
+        if (game.isOver || cpuTurn) return
+        if (game.drop()) {
+            refresh()
+            if (cpuTurn) postDelayed(cpuMove, 300L)
+        } else {
             status.text = context.getString(R.string.bolt_four_full, game.column + 1)
         }
     }
 
     private fun refresh() {
+        modeOptions.visibility = if (choosingMode) View.VISIBLE else View.GONE
+        board.visibility = if (choosingMode) View.GONE else View.VISIBLE
+        legend.setText(when {
+            choosingMode -> R.string.bolt_four_select_hint
+            cpu -> R.string.bolt_four_cpu_legend
+            else -> R.string.bolt_four_legend
+        })
+        if (choosingMode) {
+            status.setText(R.string.bolt_four_choose_mode)
+            styleMode(cpuOption, cpu)
+            styleMode(twoPlayerOption, !cpu)
+            return
+        }
+
         status.text = when {
+            cpu && game.winningCells.isNotEmpty() ->
+                context.getString(if (game.player == 1) R.string.bolt_four_you_win else R.string.bolt_four_cpu_wins)
             game.winningCells.isNotEmpty() -> context.getString(R.string.bolt_four_won, game.player)
             game.isDraw -> context.getString(R.string.bolt_four_draw)
+            cpuTurn -> context.getString(R.string.bolt_four_cpu_turn)
+            cpu -> context.getString(R.string.bolt_four_your_turn, game.column + 1)
             else -> context.getString(R.string.bolt_four_turn, game.player, game.column + 1)
         }
         board.contentDescription = (0 until BoltFour.ROWS).joinToString("\n") { row ->
             val cells = (0 until BoltFour.COLUMNS).joinToString(", ") { column ->
                 context.getString(when (game.cell(row, column)) {
-                    1 -> R.string.bolt_four_solid
-                    2 -> R.string.bolt_four_ring
+                    1 -> if (cpu) R.string.bolt_four_you else R.string.bolt_four_solid
+                    2 -> if (cpu) R.string.bolt_four_cpu else R.string.bolt_four_ring
                     else -> R.string.bolt_four_empty
                 })
             }
             context.getString(R.string.bolt_four_row, row + 1, cells)
         }
         board.invalidate()
+    }
+
+    private fun modeOption(title: Int) = label(15f).apply { setText(title) }
+
+    private fun styleMode(option: TextView, selected: Boolean) {
+        option.isSelected = selected
+        option.setTextColor(if (selected) lcd else ink)
+        option.background = surface(if (selected) ink else lcd, 8).apply { setStroke(dp(1), ink) }
     }
 
     private fun keys(vararg buttons: Button) = LinearLayout(context).apply {

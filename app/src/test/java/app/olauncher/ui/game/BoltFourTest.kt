@@ -51,6 +51,30 @@ class BoltFourTest {
         assertFalse(game.drop())
     }
 
+    @Test
+    fun cpuTakesAWinBeforeBlocking() {
+        val game = BoltFour()
+        for (column in listOf(0, 6, 0, 6, 0, 6, 2)) dropAt(game, column)
+        assertEquals(6, game.cpuColumn())
+        assertEquals(2, game.column)
+        assertEquals(0, game.cell(2, 6))
+    }
+
+    @Test
+    fun cpuBlocksAnImmediateWin() {
+        val game = BoltFour()
+        for (column in listOf(0, 6, 0, 5, 0)) dropAt(game, column)
+        assertEquals(0, game.cpuColumn())
+    }
+
+    @Test
+    fun cpuSkipsAFullCenterColumn() {
+        val game = BoltFour()
+        repeat(BoltFour.ROWS) { dropAt(game, 3) }
+        dropAt(game, 0)
+        assertEquals(2, game.cpuColumn())
+    }
+
     private fun dropAt(game: BoltFour, column: Int) {
         game.shift(column - game.column)
         assertTrue(game.drop())
