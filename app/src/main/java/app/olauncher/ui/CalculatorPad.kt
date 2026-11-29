@@ -65,12 +65,12 @@ class CalculatorPad(context: Context, attrs: AttributeSet?) : ScrollView(context
                     }
                     textSize = 18f
                     setPadding(0, 0, 0, 0)
-                    supportBackgroundTintList = null
+                    backgroundTintList = null
                     val selected = colors?.rowBackground(context)
                         ?: ContextCompat.getDrawable(context, R.drawable.bolt_search_best_match)
                     background = selected?.apply { setState(intArrayOf(android.R.attr.state_selected)) }?.current?.mutate()
                     foreground = ContextCompat.getDrawable(context, R.drawable.bolt_result_press)
-                    setTextColor(if (colors != null) Color.BLACK else context.getColorFromAttr(R.attr.boltSelectedRowTextColor))
+                    setTextColor(context.getColorFromAttr(R.attr.boltSelectedRowTextColor))
                     setOnClickListener { press(label) }
                 }
                 row.addView(button, LinearLayout.LayoutParams(0, dp(48), 1f).apply {
