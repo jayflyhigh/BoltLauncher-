@@ -7,11 +7,13 @@ import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
+import android.graphics.drawable.InsetDrawable
 import android.graphics.drawable.RippleDrawable
 import android.media.AudioManager
 import android.media.ToneGenerator
 import android.view.Gravity
 import android.view.View
+import android.view.ViewGroup
 import android.widget.Button
 import android.widget.FrameLayout
 import android.widget.LinearLayout
@@ -115,12 +117,7 @@ internal class BoltSnakeView(context: Context, exit: () -> Unit) : LinearLayout(
             message.background = surface(lcd, 6)
             message.setPadding(dp(6), dp(8), dp(6), dp(8))
         }, LayoutParams(-1, 0, 1f))
-        addView(LinearLayout(context).apply {
-            for (key in listOf(start, sound, button(R.string.bolt_snake_off, action = exit))) {
-                addView(key, LayoutParams(0, dp(48), 1f).apply { setMargins(dp(3), dp(6), dp(3), 0) })
-            }
-        })
-        addView(buildDpad(), LayoutParams(-1, -2))
+        addView(buildControls(exit), LayoutParams(-1, dp(179)))
         refreshSound()
         refresh()
     }
@@ -171,7 +168,6 @@ internal class BoltSnakeView(context: Context, exit: () -> Unit) : LinearLayout(
         sound.contentDescription = context.getString(
             if (soundOn) R.string.bolt_snake_sound_on else R.string.bolt_snake_sound_off,
         )
-        sound.setTextColor(if (soundOn) ink else 0xFF4A6376.toInt())
         sound.alpha = if (soundOn) 1f else .72f
     }
 
@@ -199,53 +195,92 @@ internal class BoltSnakeView(context: Context, exit: () -> Unit) : LinearLayout(
         }
         message.visibility = if (prompt == null) View.GONE else View.VISIBLE
         prompt?.let(message::setText)
-        start.setText(when {
+        start.contentDescription = context.getString(when {
             running -> R.string.bolt_snake_pause
             run != null && !run.finished -> R.string.thunder_game_resume
             else -> R.string.bolt_snake_start
         })
-        start.contentDescription = start.text
         board.invalidate()
     }
 
-    private fun buildDpad() = LinearLayout(context).apply {
-        orientation = VERTICAL
-        gravity = Gravity.CENTER_HORIZONTAL
-        val rows = listOf(
-            listOf(Triple(BoltSnake.Direction.UP, R.string.bolt_snake_up, "▲")),
-            listOf(Triple(BoltSnake.Direction.LEFT, R.string.arcade_left, "◀"),
-                Triple(BoltSnake.Direction.RIGHT, R.string.arcade_right, "▶")),
-            listOf(Triple(BoltSnake.Direction.DOWN, R.string.bolt_snake_down, "▼")),
+    private fun buildControls(exit: () -> Unit): View {
+        fun caption(title: Int) = label(9f).apply {
+            setText(title)
+            setAllCaps(true)
+            setTextColor(Color.WHITE)
+            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+        }
+
+        fun arrow(direction: BoltSnake.Direction, title: Int, symbol: String) = button(title, symbol) {
+            if (running) game?.turn(direction)
+        }
+
+        val controls = listOf(
+            Control(start, .12f, 29),
+            Control(sound, .31f, 29),
+            Control(button(R.string.bolt_snake_off, action = exit), .88f, 29),
+            Control(arrow(BoltSnake.Direction.UP, R.string.bolt_snake_up, "▲"), .50f, 62),
+            Control(arrow(BoltSnake.Direction.LEFT, R.string.arcade_left, "◀"), .30f, 106),
+            Control(arrow(BoltSnake.Direction.RIGHT, R.string.arcade_right, "▶"), .70f, 106),
+            Control(arrow(BoltSnake.Direction.DOWN, R.string.bolt_snake_down, "▼"), .50f, 150),
+            Control(caption(R.string.bolt_snake_start), .12f, 9, height = 14),
+            Control(caption(R.string.bolt_snake_pause), .12f, 48, height = 14),
+            Control(caption(R.string.bolt_snake_sound), .31f, 9, height = 14),
+            Control(caption(R.string.arcade_power_label), .88f, 9, height = 14),
         )
-        for (row in rows) {
-            addView(LinearLayout(context).apply {
-                for ((direction, title, symbol) in row) {
-                    addView(button(title, symbol) {
-                        if (running) game?.turn(direction)
-                    }, LayoutParams(dp(54), dp(48)).apply {
-                        val inset = dp(if (row.size == 2) 22 else 6)
-                        setMargins(inset, dp(3), inset, 0)
-                    })
+        return object : ViewGroup(context) {
+            init {
+                for (control in controls) addView(control.view, ViewGroup.LayoutParams(dp(48), dp(control.height)))
+            }
+
+            override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
+                setMeasuredDimension(MeasureSpec.getSize(widthMeasureSpec), MeasureSpec.getSize(heightMeasureSpec))
+                for (control in controls) {
+                    control.view.measure(
+                        MeasureSpec.makeMeasureSpec(dp(48), MeasureSpec.EXACTLY),
+                        MeasureSpec.makeMeasureSpec(dp(control.height), MeasureSpec.EXACTLY),
+                    )
                 }
-            })
+            }
+
+            override fun onLayout(changed: Boolean, left: Int, top: Int, right: Int, bottom: Int) {
+                for (control in controls) {
+                    val view = control.view
+                    val x = ((width * control.x).roundToInt() - view.measuredWidth / 2)
+                        .coerceIn(0, (width - view.measuredWidth).coerceAtLeast(0))
+                    val y = dp(control.y) - view.measuredHeight / 2
+                    view.layout(x, y, x + view.measuredWidth, y + view.measuredHeight)
+                }
+            }
         }
     }
 
-    private fun button(title: Int, caption: String = context.getString(title), action: () -> Unit) =
-        Button(context).apply {
-            text = caption
-            contentDescription = context.getString(title)
-            textSize = if (caption.length == 1) 18f else 12f
-            setTextColor(ink)
-            minWidth = 0
-            minimumWidth = 0
-            setPadding(0, 0, 0, 0)
-            isSoundEffectsEnabled = false
-            background = RippleDrawable(
-                ColorStateList.valueOf(0x40225292), surface(0xFFF0F7FF.toInt(), 18), null,
-            )
-            setOnClickListener { action() }
+    private data class Control(val view: View, val x: Float, val y: Int, val height: Int = 48)
+
+    private fun button(title: Int, symbol: String = "", action: () -> Unit) = Button(context).apply {
+        text = symbol
+        contentDescription = context.getString(title)
+        textSize = 15f
+        gravity = Gravity.CENTER
+        includeFontPadding = false
+        setTextColor(0xFF426996.toInt())
+        minWidth = 0
+        minimumWidth = 0
+        minHeight = 0
+        minimumHeight = 0
+        isSoundEffectsEnabled = false
+        val face = GradientDrawable(
+            GradientDrawable.Orientation.TOP_BOTTOM,
+            intArrayOf(0xFFFFFFFF.toInt(), 0xFFCADDF0.toInt()),
+        ).apply {
+            shape = GradientDrawable.OVAL
+            setStroke(dp(1), 0xFFE9F4FE.toInt())
         }
+        val ripple = RippleDrawable(ColorStateList.valueOf(0x40225292), face, null)
+        background = InsetDrawable(ripple, dp(if (symbol.isEmpty()) 14 else 6))
+        setPadding(0, 0, 0, 0)
+        setOnClickListener { action() }
+    }
 
     private fun label(size: Float) = TextView(context).apply {
         gravity = Gravity.CENTER

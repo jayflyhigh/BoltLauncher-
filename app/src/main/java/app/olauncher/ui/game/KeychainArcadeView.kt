@@ -2,9 +2,10 @@ package app.olauncher.ui.game
 
 import android.content.Context
 import android.content.res.ColorStateList
+import android.graphics.Bitmap
 import android.graphics.Canvas
-import android.graphics.Color
 import android.graphics.Paint
+import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.RippleDrawable
@@ -57,6 +58,7 @@ internal class KeychainArcadeView(
     private var snake: BoltSnakeView? = null
     private var four: BoltFourView? = null
     private var pausedFour: BoltFour.State? = null
+    private var previewGeneration = 0
     private val pickerPalette = WallpaperThemeColors.from(context)
     private val pickerText = context.getColorFromAttr(R.attr.boltHomeMenuTextColor)
     private val pickerTop = pickerPalette?.panel ?: context.getColorFromAttr(R.attr.boltDialogTopColor)
@@ -143,8 +145,6 @@ internal class KeychainArcadeView(
     }
 
     private fun handheldTile(index: Int) = LinearLayout(context).apply {
-        val isFour = index == 1
-        val isSnake = index == 2
         val playable = index < 3
         orientation = LinearLayout.VERTICAL
         gravity = Gravity.CENTER
@@ -153,75 +153,11 @@ internal class KeychainArcadeView(
         } else {
             pickerSurface(pickerPalette?.row ?: pickerTop, pickerBottom, pickerCorner)
         }
-        val thumbnail = object : View(context) {
-            private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
-
-            override fun onDraw(canvas: Canvas) {
-                val scale = minOf(width / 72f, height / 100f)
-                canvas.save()
-                canvas.translate((width - 72 * scale) / 2, (height - 100 * scale) / 2)
-                canvas.scale(scale, scale)
-                paint.color = when {
-                    isFour -> 0xFFFFCB63.toInt()
-                    isSnake -> 0xFF2460C8.toInt()
-                    playable -> 0xFFE0DFF1.toInt()
-                    else -> 0xFF506471.toInt()
-                }
-                canvas.drawRoundRect(2f, 1f, 70f, 99f, 13f, 13f, paint)
-                paint.color = when {
-                    isSnake -> 0xFFC0DDE2.toInt()
-                    playable -> ARCADE_LCD_COLOR
-                    else -> 0xFF31434D.toInt()
-                }
-                canvas.drawRoundRect(13f, 12f, 59f, 56f, 4f, 4f, paint)
-                if (isFour) {
-                    paint.color = 0xFF234D92.toInt()
-                    canvas.drawRoundRect(15f, 5f, 57f, 14f, 3f, 3f, paint)
-                    paint.color = ink
-                    repeat(6) { row ->
-                        repeat(7) { column ->
-                            paint.alpha = if (row >= 4 && column in 2..4) 255 else 70
-                            canvas.drawCircle(21f + column * 5f, 20f + row * 5.5f, 1.8f, paint)
-                        }
-                    }
-                    paint.color = 0xFFA82158.toInt()
-                    for (x in listOf(22f, 36f, 50f)) canvas.drawCircle(x, 72f, 5f, paint)
-                    canvas.drawRoundRect(21f, 83f, 51f, 90f, 3f, 3f, paint)
-                    canvas.restore()
-                    return
-                }
-                if (isSnake) {
-                    paint.color = ink
-                    for ((x, y) in listOf(23f to 24f, 23f to 30f, 23f to 36f, 29f to 36f, 35f to 36f, 48f to 30f)) {
-                        canvas.drawRoundRect(x, y, x + 5f, y + 5f, 1f, 1f, paint)
-                    }
-                    paint.color = Color.WHITE
-                    for ((x, y) in listOf(36f to 66f, 24f to 77f, 48f to 77f, 36f to 88f)) {
-                        canvas.drawCircle(x, y, 4.5f, paint)
-                    }
-                    canvas.restore()
-                    return
-                }
-                if (playable) {
-                    paint.color = ink
-                    for ((x, y) in listOf(24 to 45, 31 to 45, 38 to 45, 31 to 38, 45 to 31, 45 to 38)) {
-                        canvas.drawRect(x.toFloat(), y.toFloat(), x + 6f, y + 6f, paint)
-                    }
-                }
-                paint.color = if (playable) blue else 0xFF324651.toInt()
-                controls.forEach { control ->
-                    val x = 4f + 64f * control.x
-                    val y = 57f + 41f * control.y
-                    val halfWidth = 32f * control.width
-                    val halfHeight = 20.5f * control.height
-                    val radius = if (control == Control.RESET || control.symbol.isNotEmpty()) halfHeight else 1f
-                    canvas.drawRoundRect(x - halfWidth, y - halfHeight, x + halfWidth, y + halfHeight,
-                        radius, radius, paint)
-                }
-                canvas.restore()
-            }
+        if (playable) {
+            addView(handheldPreview(index), LinearLayout.LayoutParams(-1, 0, 1f).apply {
+                topMargin = dp(8)
+            })
         }
-        addView(thumbnail, LinearLayout.LayoutParams(-1, 0, 1f).apply { topMargin = dp(8) })
         val name = context.getString(when (index) {
             0 -> R.string.thunder_game_title
             1 -> R.string.bolt_four_title
@@ -246,6 +182,63 @@ internal class KeychainArcadeView(
         }
     }
 
+    private fun handheldPreview(index: Int) = object : View(context) {
+        private val bitmapPaint = Paint(Paint.FILTER_BITMAP_FLAG)
+        private var preview: Bitmap? = null
+        private var sourceWidth = 0
+        private var sourceHeight = 0
+        private var generation = -1
+
+        override fun onSizeChanged(width: Int, height: Int, oldWidth: Int, oldHeight: Int) {
+            preview = null
+        }
+
+        override fun onDraw(canvas: Canvas) {
+            val availableWidth = this@KeychainArcadeView.width - dp(16) * 2
+            val availableHeight = this@KeychainArcadeView.height - dp(12) * 2
+            if (width <= 0 || height <= 0 || availableWidth <= 0 || availableHeight <= 0) return
+            if (preview == null || sourceWidth != availableWidth || sourceHeight != availableHeight ||
+                generation != previewGeneration
+            ) {
+                sourceWidth = availableWidth
+                sourceHeight = availableHeight
+                generation = previewGeneration
+                preview = renderPreview(index, availableWidth, availableHeight, width, height)
+            }
+            preview?.let { bitmap ->
+                canvas.drawBitmap(bitmap, (width - bitmap.width) / 2f, (height - bitmap.height) / 2f, bitmapPaint)
+            }
+        }
+    }
+
+    private fun renderPreview(index: Int, availableWidth: Int, availableHeight: Int, width: Int, height: Int): Bitmap {
+        val handheld = when (index) {
+            0 -> {
+                val display = FrameLayout(context)
+                buildShell(display).also {
+                    display.addView(ThunderGameView(context, exit = {}), LayoutParams(-1, -1))
+                }
+            }
+            1 -> BoltFourView(context, pausedFour) {}
+            else -> BoltSnakeView(context) {}
+        }
+        handheld.measure(
+            MeasureSpec.makeMeasureSpec(availableWidth, MeasureSpec.EXACTLY),
+            MeasureSpec.makeMeasureSpec(availableHeight, MeasureSpec.EXACTLY),
+        )
+        handheld.layout(0, 0, handheld.measuredWidth, handheld.measuredHeight)
+        val scale = minOf(width.toFloat() / handheld.width, height.toFloat() / handheld.height)
+        return Bitmap.createBitmap(
+            (handheld.width * scale).roundToInt().coerceAtLeast(1),
+            (handheld.height * scale).roundToInt().coerceAtLeast(1),
+            Bitmap.Config.ARGB_8888,
+        ).also { bitmap ->
+            val canvas = Canvas(bitmap)
+            canvas.scale(scale, scale)
+            handheld.draw(canvas)
+        }
+    }
+
     private fun pickerSurface(top: Int, bottom: Int, radius: Float) =
         GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(top, bottom)).apply {
             cornerRadius = radius
@@ -258,7 +251,7 @@ internal class KeychainArcadeView(
         null,
     )
 
-    private fun buildShell() = object : LinearLayout(context) {
+    private fun buildShell(display: FrameLayout = screen) = object : LinearLayout(context) {
         override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
             super.onMeasure(
                 MeasureSpec.makeMeasureSpec(minOf(MeasureSpec.getSize(widthMeasureSpec), dp(344)), MeasureSpec.EXACTLY),
@@ -280,10 +273,10 @@ internal class KeychainArcadeView(
             setTextColor(0xFF12577F.toInt())
             setShadowLayer(dp(1).toFloat(), 0f, dp(1).toFloat(), Color.WHITE)
         }, LinearLayout.LayoutParams(-1, dp(if (compact) 24 else 36)))
-        screen.background = rounded(ARCADE_LCD_COLOR, 10).apply { setStroke(dp(2), ink) }
-        screen.clipToOutline = true
-        screen.setPadding(dp(3), dp(3), dp(3), dp(3))
-        addView(screen, LinearLayout.LayoutParams(-1, 0, 1f))
+        display.background = rounded(ARCADE_LCD_COLOR, 10).apply { setStroke(dp(2), ink) }
+        display.clipToOutline = true
+        display.setPadding(dp(3), dp(3), dp(3), dp(3))
+        addView(display, LinearLayout.LayoutParams(-1, 0, 1f))
         addView(buildControls(), LinearLayout.LayoutParams(-1, dp(if (compact) 126 else 184)).apply {
             topMargin = dp(5)
         })
@@ -409,6 +402,7 @@ internal class KeychainArcadeView(
     }
 
     private fun showMenu() {
+        if (snake != null || four != null || game != null) previewGeneration++
         snake?.let(::removeView)
         snake = null
         four?.let { view ->
