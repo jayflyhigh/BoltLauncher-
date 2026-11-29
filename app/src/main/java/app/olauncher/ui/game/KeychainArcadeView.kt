@@ -54,6 +54,7 @@ internal class KeychainArcadeView(
     private val compact = resources.configuration.let { it.screenHeightDp < 480 || it.screenWidthDp < 320 }
     private val screen = FrameLayout(context)
     private var game: ThunderGameView? = null
+    private var snake: BoltSnakeView? = null
     private var four: BoltFourView? = null
     private var pausedFour: BoltFour.State? = null
     private val pickerPalette = WallpaperThemeColors.from(context)
@@ -143,7 +144,8 @@ internal class KeychainArcadeView(
 
     private fun handheldTile(index: Int) = LinearLayout(context).apply {
         val isFour = index == 1
-        val playable = index < 2
+        val isSnake = index == 2
+        val playable = index < 3
         orientation = LinearLayout.VERTICAL
         gravity = Gravity.CENTER
         background = if (playable) {
@@ -161,11 +163,16 @@ internal class KeychainArcadeView(
                 canvas.scale(scale, scale)
                 paint.color = when {
                     isFour -> 0xFFFFCB63.toInt()
+                    isSnake -> 0xFF2460C8.toInt()
                     playable -> 0xFFE0DFF1.toInt()
                     else -> 0xFF506471.toInt()
                 }
                 canvas.drawRoundRect(2f, 1f, 70f, 99f, 13f, 13f, paint)
-                paint.color = if (playable) ARCADE_LCD_COLOR else 0xFF31434D.toInt()
+                paint.color = when {
+                    isSnake -> 0xFFC0DDE2.toInt()
+                    playable -> ARCADE_LCD_COLOR
+                    else -> 0xFF31434D.toInt()
+                }
                 canvas.drawRoundRect(13f, 12f, 59f, 56f, 4f, 4f, paint)
                 if (isFour) {
                     paint.color = 0xFF234D92.toInt()
@@ -180,6 +187,18 @@ internal class KeychainArcadeView(
                     paint.color = 0xFFA82158.toInt()
                     for (x in listOf(22f, 36f, 50f)) canvas.drawCircle(x, 72f, 5f, paint)
                     canvas.drawRoundRect(21f, 83f, 51f, 90f, 3f, 3f, paint)
+                    canvas.restore()
+                    return
+                }
+                if (isSnake) {
+                    paint.color = ink
+                    for ((x, y) in listOf(23f to 24f, 23f to 30f, 23f to 36f, 29f to 36f, 35f to 36f, 48f to 30f)) {
+                        canvas.drawRoundRect(x, y, x + 5f, y + 5f, 1f, 1f, paint)
+                    }
+                    paint.color = Color.WHITE
+                    for ((x, y) in listOf(36f to 66f, 24f to 77f, 48f to 77f, 36f to 88f)) {
+                        canvas.drawCircle(x, y, 4.5f, paint)
+                    }
                     canvas.restore()
                     return
                 }
@@ -206,6 +225,7 @@ internal class KeychainArcadeView(
         val name = context.getString(when (index) {
             0 -> R.string.thunder_game_title
             1 -> R.string.bolt_four_title
+            2 -> R.string.bolt_snake_title
             else -> R.string.arcade_empty_slot
         })
         addView(label(name, 12f).apply {
@@ -216,7 +236,13 @@ internal class KeychainArcadeView(
         if (playable) {
             contentDescription = name
             isFocusable = true
-            setOnClickListener { if (isFour) launchFour(pausedFour) else launchGame() }
+            setOnClickListener {
+                when (index) {
+                    1 -> launchFour(pausedFour)
+                    2 -> launchSnake()
+                    else -> launchGame()
+                }
+            }
         }
     }
 
@@ -371,7 +397,20 @@ internal class KeychainArcadeView(
         requestFocus()
     }
 
+    private fun launchSnake() {
+        val view = BoltSnakeView(context, ::showMenu)
+        snake = view
+        menu.visibility = GONE
+        setBackgroundColor(0xAE080D13.toInt())
+        addView(view, LayoutParams(-1, -1, Gravity.CENTER).apply {
+            setMargins(dp(16), dp(12), dp(16), dp(12))
+        })
+        requestFocus()
+    }
+
     private fun showMenu() {
+        snake?.let(::removeView)
+        snake = null
         four?.let { view ->
             pausedFour = view.snapshot()
             removeView(view)
@@ -385,13 +424,16 @@ internal class KeychainArcadeView(
         requestFocus()
     }
 
-    fun pauseGame() = game?.pauseGame()
+    fun pauseGame() {
+        game?.pauseGame()
+        snake?.pauseGame()
+    }
     fun snapshot() = game?.snapshot()
     fun snapshotFour() = four?.snapshot()
 
     fun handleBack() {
         when {
-            four != null -> showMenu()
+            snake != null || four != null -> showMenu()
             game != null -> game?.handleBack()
             else -> exit()
         }
