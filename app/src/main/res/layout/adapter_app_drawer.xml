@@ -8,7 +8,7 @@
     android:background="@drawable/bolt_search_best_match"
     android:foreground="@drawable/bolt_result_press">
 
-    <ImageView android:id="@+id/appIcon" android:layout_width="36dp" android:layout_height="36dp" android:layout_gravity="start|center_vertical" android:layout_marginStart="16dp" android:importantForAccessibility="no"/>
+    <ImageView android:id="@+id/appIcon" android:layout_width="@dimen/bolt_result_icon_size" android:layout_height="@dimen/bolt_result_icon_size" android:layout_gravity="start|center_vertical" android:layout_marginStart="@dimen/bolt_result_icon_inset" android:importantForAccessibility="no"/>
 
     <app.olauncher.ui.SearchResultTitle
         android:id="@+id/appTitle"
@@ -20,8 +20,8 @@
         android:textSize="16sp"
         android:ellipsize="end"
         android:maxLines="1"
-        android:paddingStart="68dp"
-        android:paddingEnd="24dp"
+        android:paddingStart="@dimen/bolt_result_title_start_inset"
+        android:paddingEnd="@dimen/bolt_result_title_end_inset"
         android:text="@string/app" />
 
     <TextView

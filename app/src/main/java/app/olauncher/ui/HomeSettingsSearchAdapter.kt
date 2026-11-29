@@ -71,10 +71,23 @@ internal class HomeSettingsSearchAdapter(
         (row.parent as ViewGroup).removeView(row)
         styleSearchResult(row)
         row.visibility = View.VISIBLE
+        val resources = row.resources
+        val iconInset = resources.getDimensionPixelSize(R.dimen.bolt_result_icon_inset)
+        val iconSize = resources.getDimensionPixelSize(R.dimen.bolt_result_icon_size)
+        val titleStart = resources.getDimensionPixelSize(R.dimen.bolt_result_title_start_inset)
+        val titleEnd = resources.getDimensionPixelSize(R.dimen.bolt_result_title_end_inset)
+        val rowMargin = resources.getDimensionPixelSize(R.dimen.bolt_result_row_margin)
+        row.minimumHeight = resources.getDimensionPixelSize(R.dimen.bolt_search_result_height)
+        row.minHeight = row.minimumHeight
+        row.setPaddingRelative(iconInset, 0, titleEnd, 0)
+        row.compoundDrawablePadding = titleStart - iconInset - iconSize
         row.layoutParams = RecyclerView.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT,
             ViewGroup.LayoutParams.WRAP_CONTENT,
-        )
+        ).apply {
+            topMargin = rowMargin
+            bottomMargin = rowMargin
+        }
         row.setOnClickListener { open(action) }
         return Holder(row)
     }
