@@ -12,6 +12,7 @@ import android.graphics.drawable.RippleDrawable
 import android.media.AudioManager
 import android.media.ToneGenerator
 import android.view.Gravity
+import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
 import android.widget.Button
@@ -117,7 +118,7 @@ internal class BoltSnakeView(context: Context, exit: () -> Unit) : LinearLayout(
             message.background = surface(lcd, 6)
             message.setPadding(dp(6), dp(8), dp(6), dp(8))
         }, LayoutParams(-1, 0, 1f))
-        addView(buildControls(exit), LayoutParams(-1, dp(179)))
+        addView(buildControls(exit), LayoutParams(-1, dp(193)))
         refreshSound()
         refresh()
     }
@@ -216,18 +217,32 @@ internal class BoltSnakeView(context: Context, exit: () -> Unit) : LinearLayout(
             importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
         }
 
-        fun arrow(direction: BoltSnake.Direction, title: Int, symbol: String) = button(title, symbol) {
-            if (running) game?.turn(direction)
+        fun arrow(direction: BoltSnake.Direction, title: Int, symbol: String, x: Float, y: Int): Control {
+            val key = button(title, symbol) {
+                if (running) game?.turn(direction)
+            }
+            key.setOnTouchListener { view, event ->
+                when (event.actionMasked) {
+                    MotionEvent.ACTION_DOWN -> {
+                        view.drawableHotspotChanged(event.x, event.y)
+                        view.isPressed = true
+                        view.performClick()
+                    }
+                    MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> view.isPressed = false
+                }
+                true
+            }
+            return Control(key, x, y, height = 60, width = 60)
         }
 
         val controls = listOf(
             Control(start, .12f, 29),
             Control(sound, .31f, 29),
             Control(button(R.string.bolt_snake_off, action = exit), .88f, 29),
-            Control(arrow(BoltSnake.Direction.UP, R.string.bolt_snake_up, "▲"), .50f, 62),
-            Control(arrow(BoltSnake.Direction.LEFT, R.string.arcade_left, "◀"), .30f, 106),
-            Control(arrow(BoltSnake.Direction.RIGHT, R.string.arcade_right, "▶"), .70f, 106),
-            Control(arrow(BoltSnake.Direction.DOWN, R.string.bolt_snake_down, "▼"), .50f, 150),
+            arrow(BoltSnake.Direction.UP, R.string.bolt_snake_up, "▲", .50f, 64),
+            arrow(BoltSnake.Direction.LEFT, R.string.arcade_left, "◀", .28f, 112),
+            arrow(BoltSnake.Direction.RIGHT, R.string.arcade_right, "▶", .72f, 112),
+            arrow(BoltSnake.Direction.DOWN, R.string.bolt_snake_down, "▼", .50f, 160),
             Control(caption(R.string.bolt_snake_start), .12f, 9, height = 14),
             Control(caption(R.string.bolt_snake_pause), .12f, 48, height = 14),
             Control(caption(R.string.bolt_snake_sound), .31f, 9, height = 14),
@@ -235,14 +250,14 @@ internal class BoltSnakeView(context: Context, exit: () -> Unit) : LinearLayout(
         )
         return object : ViewGroup(context) {
             init {
-                for (control in controls) addView(control.view, ViewGroup.LayoutParams(dp(48), dp(control.height)))
+                for (control in controls) addView(control.view, ViewGroup.LayoutParams(dp(control.width), dp(control.height)))
             }
 
             override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
                 setMeasuredDimension(MeasureSpec.getSize(widthMeasureSpec), MeasureSpec.getSize(heightMeasureSpec))
                 for (control in controls) {
                     control.view.measure(
-                        MeasureSpec.makeMeasureSpec(dp(48), MeasureSpec.EXACTLY),
+                        MeasureSpec.makeMeasureSpec(dp(control.width), MeasureSpec.EXACTLY),
                         MeasureSpec.makeMeasureSpec(dp(control.height), MeasureSpec.EXACTLY),
                     )
                 }
@@ -260,12 +275,12 @@ internal class BoltSnakeView(context: Context, exit: () -> Unit) : LinearLayout(
         }
     }
 
-    private data class Control(val view: View, val x: Float, val y: Int, val height: Int = 48)
+    private data class Control(val view: View, val x: Float, val y: Int, val height: Int = 48, val width: Int = 48)
 
     private fun button(title: Int, symbol: String = "", action: () -> Unit) = Button(context).apply {
         text = symbol
         contentDescription = context.getString(title)
-        textSize = 15f
+        textSize = 19f
         gravity = Gravity.CENTER
         includeFontPadding = false
         setTextColor(0xFF426996.toInt())

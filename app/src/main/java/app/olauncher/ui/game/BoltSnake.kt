@@ -12,7 +12,7 @@ internal class BoltSnake(private val random: Random = Random.Default) {
     private val segments = mutableListOf(HEIGHT / 2 * WIDTH + 5, HEIGHT / 2 * WIDTH + 4, HEIGHT / 2 * WIDTH + 3)
     val body: List<Int> get() = segments
     private var direction = Direction.RIGHT
-    private var pendingTurn: Direction? = null
+    private val pendingTurns = ArrayDeque<Direction>(2)
     var score = 0
         private set
     var food: Int? = pickFood()
@@ -21,15 +21,16 @@ internal class BoltSnake(private val random: Random = Random.Default) {
         private set
 
     fun turn(next: Direction) {
-        if (pendingTurn != null || next == direction) return
-        if (next.dx + direction.dx == 0 && next.dy + direction.dy == 0) return
-        pendingTurn = next
+        if (finished || pendingTurns.size == 2) return
+        val previous = pendingTurns.lastOrNull() ?: direction
+        if (next == previous) return
+        if (next.dx + previous.dx == 0 && next.dy + previous.dy == 0) return
+        pendingTurns.addLast(next)
     }
 
     fun step(): Step {
         if (finished) return if (food == null) Step.WON else Step.CRASHED
-        pendingTurn?.let { direction = it }
-        pendingTurn = null
+        pendingTurns.removeFirstOrNull()?.let { direction = it }
         val head = segments.first()
         val x = head % WIDTH + direction.dx
         val y = head / WIDTH + direction.dy

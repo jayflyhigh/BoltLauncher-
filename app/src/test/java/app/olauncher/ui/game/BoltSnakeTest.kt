@@ -8,14 +8,20 @@ import kotlin.random.Random
 
 class BoltSnakeTest {
     @Test
-    fun reversalAndSecondTurnInSameTickAreIgnored() {
+    fun buffersTwoTurnsAndRejectsReversals() {
         val game = BoltSnake(Random(1))
         val head = game.body.first()
         game.turn(BoltSnake.Direction.LEFT)
         game.turn(BoltSnake.Direction.UP)
+        game.turn(BoltSnake.Direction.DOWN)
         game.turn(BoltSnake.Direction.LEFT)
+        game.turn(BoltSnake.Direction.DOWN)
         game.step()
         assertEquals(head - BoltSnake.WIDTH, game.body.first())
+        game.step()
+        assertEquals(head - BoltSnake.WIDTH - 1, game.body.first())
+        game.step()
+        assertEquals(head - BoltSnake.WIDTH - 2, game.body.first())
     }
 
     @Test
