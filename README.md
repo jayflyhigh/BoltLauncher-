@@ -135,4 +135,4 @@ The APK is written to `app/build/outputs/apk/debug/app-debug.apk`. Debug builds 
 
 ## Credits and license
 
-Bolt Launcher is a fork of [Olauncher by Tanuj](https://github.com/tanujnotes/Olauncher). The source is licensed under [GNU GPL v3](LICENSE).
+Bolt Launcher builds on work by Tanuj and other upstream contributors. The source is licensed under [GNU GPL v3](LICENSE).
