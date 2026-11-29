@@ -1,5 +1,5 @@
 <resources>
-    <string name="thunder_game_title" translatable="false">Thunder Blocks</string>
+    <string name="thunder_game_title" translatable="false">Bolt Blocks</string>
     <string name="thunder_game_hold" translatable="false">Thunder mode. Hold to pick a handheld.</string>
     <string name="thunder_game_next" translatable="false">Next</string>
     <string name="thunder_game_resume" translatable="false">Resume</string>
@@ -35,4 +35,16 @@
     <string name="arcade_power_label">ON/OFF</string>
     <string name="arcade_rotate_label">ROTATE</string>
     <string name="arcade_confirm_reset">Restart this run?</string>
+    <string name="bolt_four_title" translatable="false">Bolt Four</string>
+    <string name="bolt_four_turn">P%1$d · Column %2$d</string>
+    <string name="bolt_four_full">Column %1$d is full</string>
+    <string name="bolt_four_won">Player %1$d wins!</string>
+    <string name="bolt_four_draw">Draw game</string>
+    <string name="bolt_four_new_game">New game</string>
+    <string name="bolt_four_legend">P1 ●     P2 ○</string>
+    <string name="bolt_four_row">Row %1$d: %2$s</string>
+    <string name="bolt_four_empty">Empty</string>
+    <string name="bolt_four_solid">Player 1</string>
+    <string name="bolt_four_ring">Player 2</string>
+    <string name="bolt_blocks_save_preview">Screenshot preview for Bolt Blocks save slot %1$d</string>
 </resources>

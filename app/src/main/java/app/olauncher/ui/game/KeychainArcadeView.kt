@@ -26,6 +26,7 @@ import kotlin.math.roundToInt
 internal class KeychainArcadeView(
     context: Context,
     restoredState: ThunderBlocks.State?,
+    restoredFour: BoltFour.State?,
     private val exit: () -> Unit,
 ) : FrameLayout(context) {
     private enum class Control(
@@ -53,6 +54,8 @@ internal class KeychainArcadeView(
     private val compact = resources.configuration.let { it.screenHeightDp < 480 || it.screenWidthDp < 320 }
     private val screen = FrameLayout(context)
     private var game: ThunderGameView? = null
+    private var four: BoltFourView? = null
+    private var pausedFour: BoltFour.State? = null
     private val pickerPalette = WallpaperThemeColors.from(context)
     private val pickerText = context.getColorFromAttr(R.attr.boltHomeMenuTextColor)
     private val pickerTop = pickerPalette?.panel ?: context.getColorFromAttr(R.attr.boltDialogTopColor)
@@ -89,7 +92,11 @@ internal class KeychainArcadeView(
         addView(shell, LayoutParams(-1, -1, Gravity.CENTER).apply {
             setMargins(dp(16), dp(12), dp(16), dp(12))
         })
-        if (restoredState == null) showMenu() else launchGame(restoredState)
+        when {
+            restoredState != null -> launchGame(restoredState)
+            restoredFour != null -> launchFour(restoredFour)
+            else -> showMenu()
+        }
     }
 
     private fun buildMenu() = object : ScrollView(context) {
@@ -112,7 +119,7 @@ internal class KeychainArcadeView(
                 val row = LinearLayout(context)
                 repeat(2) { column ->
                     val index = rowIndex * 2 + column
-                    val tile = if (index < 5) handheldTile(index == 0) else View(context)
+                    val tile = if (index < 5) handheldTile(index) else View(context)
                     row.addView(tile, LinearLayout.LayoutParams(0, dp(if (compact) 104 else 136), 1f).apply {
                         setMargins(dp(4), dp(4), dp(4), dp(4))
                     })
@@ -134,7 +141,9 @@ internal class KeychainArcadeView(
         addView(catalog)
     }
 
-    private fun handheldTile(playable: Boolean) = LinearLayout(context).apply {
+    private fun handheldTile(index: Int) = LinearLayout(context).apply {
+        val isFour = index == 1
+        val playable = index < 2
         orientation = LinearLayout.VERTICAL
         gravity = Gravity.CENTER
         background = if (playable) {
@@ -150,10 +159,30 @@ internal class KeychainArcadeView(
                 canvas.save()
                 canvas.translate((width - 72 * scale) / 2, (height - 100 * scale) / 2)
                 canvas.scale(scale, scale)
-                paint.color = if (playable) 0xFFE0DFF1.toInt() else 0xFF506471.toInt()
+                paint.color = when {
+                    isFour -> 0xFFFFCB63.toInt()
+                    playable -> 0xFFE0DFF1.toInt()
+                    else -> 0xFF506471.toInt()
+                }
                 canvas.drawRoundRect(2f, 1f, 70f, 99f, 13f, 13f, paint)
                 paint.color = if (playable) ARCADE_LCD_COLOR else 0xFF31434D.toInt()
                 canvas.drawRoundRect(13f, 12f, 59f, 56f, 4f, 4f, paint)
+                if (isFour) {
+                    paint.color = 0xFF234D92.toInt()
+                    canvas.drawRoundRect(15f, 5f, 57f, 14f, 3f, 3f, paint)
+                    paint.color = ink
+                    repeat(6) { row ->
+                        repeat(7) { column ->
+                            paint.alpha = if (row >= 4 && column in 2..4) 255 else 70
+                            canvas.drawCircle(21f + column * 5f, 20f + row * 5.5f, 1.8f, paint)
+                        }
+                    }
+                    paint.color = 0xFFA82158.toInt()
+                    for (x in listOf(22f, 36f, 50f)) canvas.drawCircle(x, 72f, 5f, paint)
+                    canvas.drawRoundRect(21f, 83f, 51f, 90f, 3f, 3f, paint)
+                    canvas.restore()
+                    return
+                }
                 if (playable) {
                     paint.color = ink
                     for ((x, y) in listOf(24 to 45, 31 to 45, 38 to 45, 31 to 38, 45 to 31, 45 to 38)) {
@@ -174,7 +203,11 @@ internal class KeychainArcadeView(
             }
         }
         addView(thumbnail, LinearLayout.LayoutParams(-1, 0, 1f).apply { topMargin = dp(8) })
-        val name = context.getString(if (playable) R.string.thunder_game_title else R.string.arcade_empty_slot)
+        val name = context.getString(when (index) {
+            0 -> R.string.thunder_game_title
+            1 -> R.string.bolt_four_title
+            else -> R.string.arcade_empty_slot
+        })
         addView(label(name, 12f).apply {
             setTextColor(if (playable) pickerSelectedText else pickerText)
             typeface = pickerTypeface
@@ -183,7 +216,7 @@ internal class KeychainArcadeView(
         if (playable) {
             contentDescription = name
             isFocusable = true
-            setOnClickListener { launchGame() }
+            setOnClickListener { if (isFour) launchFour(pausedFour) else launchGame() }
         }
     }
 
@@ -326,7 +359,24 @@ internal class KeychainArcadeView(
         requestFocus()
     }
 
+    private fun launchFour(state: BoltFour.State?) {
+        shell.visibility = GONE
+        val view = BoltFourView(context, state, ::showMenu)
+        four = view
+        menu.visibility = GONE
+        setBackgroundColor(0xAE080D13.toInt())
+        addView(view, LayoutParams(-1, -1, Gravity.CENTER).apply {
+            setMargins(dp(16), dp(12), dp(16), dp(12))
+        })
+        requestFocus()
+    }
+
     private fun showMenu() {
+        four?.let { view ->
+            pausedFour = view.snapshot()
+            removeView(view)
+        }
+        four = null
         game = null
         screen.removeAllViews()
         shell.visibility = GONE
@@ -337,7 +387,15 @@ internal class KeychainArcadeView(
 
     fun pauseGame() = game?.pauseGame()
     fun snapshot() = game?.snapshot()
-    fun handleBack() = game?.handleBack() ?: exit()
+    fun snapshotFour() = four?.snapshot()
+
+    fun handleBack() {
+        when {
+            four != null -> showMenu()
+            game != null -> game?.handleBack()
+            else -> exit()
+        }
+    }
 
     private fun key(
         caption: String,
