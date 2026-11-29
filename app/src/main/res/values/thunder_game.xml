@@ -57,4 +57,5 @@
     <string name="bolt_four_cpu_wins" translatable="false">CPU wins!</string>
     <string name="bolt_four_cpu_turn" translatable="false">CPU turn</string>
     <string name="bolt_four_your_turn" translatable="false">Your turn · Column %1$d</string>
+    <string name="bolt_four_power" translatable="false">POWER</string>
 </resources>

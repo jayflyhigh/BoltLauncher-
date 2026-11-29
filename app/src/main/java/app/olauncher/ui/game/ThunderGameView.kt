@@ -31,11 +31,12 @@ internal class ThunderGameView(
     context: Context,
     restoredState: ThunderBlocks.State? = null,
     private val exit: () -> Unit,
+    gameplayPreview: Boolean = false,
 ) : LinearLayout(context) {
     private val settings = context.getSharedPreferences("thunder_blocks", Context.MODE_PRIVATE)
     private var game = ThunderBlocks(state = restoredState)
     private var best = max(settings.getLong("best", 0L), game.score)
-    private var paused = restoredState != null
+    private var paused = restoredState != null && !gameplayPreview
     private var musicEnabled = settings.getBoolean("music", true)
     private var soundEnabled = settings.getBoolean("sound", true)
     private val density = resources.displayMetrics.density
@@ -57,10 +58,10 @@ internal class ThunderGameView(
     private var musicReady = false
     private var musicPlaying = false
     private var exitConfirmation: AlertDialog? = null
-    private val sounds = SoundPool.Builder().setMaxStreams(3).setAudioAttributes(audioAttributes).build()
-    private val lockSound = sounds.load(context, R.raw.thunder_lock, 1)
-    private val clearSound = sounds.load(context, R.raw.thunder_clear, 1)
-    private val rotateSound = sounds.load(context, R.raw.thunder_rotate, 1)
+    private var sounds: SoundPool? = null
+    private var lockSound = 0
+    private var clearSound = 0
+    private var rotateSound = 0
     private var optionsDialog: AlertDialog? = null
     private var loadDialog: AlertDialog? = null
     private val running get() = !paused && !game.gameOver
@@ -97,6 +98,11 @@ internal class ThunderGameView(
 
     override fun onAttachedToWindow() {
         super.onAttachedToWindow()
+        sounds = SoundPool.Builder().setMaxStreams(3).setAudioAttributes(audioAttributes).build().also {
+            lockSound = it.load(context, R.raw.thunder_lock, 1)
+            clearSound = it.load(context, R.raw.thunder_clear, 1)
+            rotateSound = it.load(context, R.raw.thunder_rotate, 1)
+        }
         updateMusic()
         scheduleTick()
     }
@@ -115,7 +121,8 @@ internal class ThunderGameView(
         saveBest()
         abandonMusicFocus()
         releaseMusic()
-        sounds.release()
+        sounds?.release()
+        sounds = null
         super.onDetachedFromWindow()
     }
 
@@ -515,7 +522,7 @@ internal class ThunderGameView(
     }
 
     private fun play(sound: Int) {
-        if (soundEnabled && isAttachedToWindow) sounds.play(sound, 0.55f, 0.55f, 1, 0, 1f)
+        if (soundEnabled && isAttachedToWindow) sounds?.play(sound, 0.55f, 0.55f, 1, 0, 1f)
     }
 
     private fun saveBest() {

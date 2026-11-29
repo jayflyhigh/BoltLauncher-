@@ -1,0 +1,15 @@
+<resources>
+    <string name="bolt_snake_title" translatable="false">Bolt Snake</string>
+    <string name="bolt_snake_start" translatable="false">Start</string>
+    <string name="bolt_snake_pause" translatable="false">Pause</string>
+    <string name="bolt_snake_off" translatable="false">Off</string>
+    <string name="bolt_snake_sound" translatable="false">Sound</string>
+    <string name="bolt_snake_sound_on" translatable="false">Sound on</string>
+    <string name="bolt_snake_sound_off" translatable="false">Sound off</string>
+    <string name="bolt_snake_up" translatable="false">Up</string>
+    <string name="bolt_snake_down" translatable="false">Down</string>
+    <string name="bolt_snake_start_prompt" translatable="false">Press Start to start</string>
+    <string name="bolt_snake_game_over" translatable="false">Game over\nPress Start to retry</string>
+    <string name="bolt_snake_won" translatable="false">Board complete!\nPress Start to play again</string>
+    <string name="bolt_snake_stats" translatable="false">Score %1$d   Best %2$d</string>
+</resources>

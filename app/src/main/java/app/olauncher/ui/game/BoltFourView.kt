@@ -122,7 +122,7 @@ internal class BoltFourView(
         ))
         addView(keys(
             key(R.string.bolt_four_new_game, action = ::chooseMode),
-            key(R.string.arcade_picker_title, action = back),
+            key(R.string.arcade_power, context.getString(R.string.bolt_four_power), action = back),
         ))
         refresh()
     }
