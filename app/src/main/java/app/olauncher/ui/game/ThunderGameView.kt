@@ -197,7 +197,7 @@ internal class ThunderGameView(
                 }
                 layoutParams = LayoutParams(dp(112), dp(156))
                 scaleType = ImageView.ScaleType.FIT_CENTER
-                contentDescription = "Screenshot preview for Thunder Blocks save slot $slot"
+                contentDescription = context.getString(R.string.bolt_blocks_save_preview, slot)
             }
             card.addView(image)
             card.addView(label().apply { text = "Save slot $slot" })

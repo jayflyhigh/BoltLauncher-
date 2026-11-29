@@ -66,6 +66,7 @@ import androidx.recyclerview.widget.RecyclerView
 import app.olauncher.BuildConfig
 import app.olauncher.MainViewModel
 import app.olauncher.R
+import app.olauncher.ui.game.BoltFour
 import app.olauncher.ui.game.ThunderBlocks
 import app.olauncher.ui.game.KeychainArcadeView
 import app.olauncher.data.AppModel
@@ -177,6 +178,7 @@ class AppDrawerFragment : BaseFragment() {
 
     private var keychainArcade: KeychainArcadeView? = null
     private var pendingArcadeMenu = false
+    private var pendingFourRun: BoltFour.State? = null
     private var pendingThunderRun: ThunderBlocks.State? = null
     private var expanded = false
     private var thunderMode = false
@@ -238,6 +240,7 @@ class AppDrawerFragment : BaseFragment() {
 
     private companion object {
         const val ARCADE_MENU_KEY = "keychain_arcade_menu"
+        const val FOUR_RUN_KEY = "four_run"
         const val THUNDER_RUN_KEY = "thunder_run"
         const val SEARCH_RETURN_WINDOW_MS = 5_000L
         const val THUNDER_LIFT_MS = 90L
@@ -309,10 +312,14 @@ class AppDrawerFragment : BaseFragment() {
             val run = pendingThunderRun ?: savedInstanceState?.let {
                 BundleCompat.getSerializable(it, THUNDER_RUN_KEY, ThunderBlocks.State::class.java)
             }
+            val fourRun = pendingFourRun ?: savedInstanceState?.let {
+                BundleCompat.getSerializable(it, FOUR_RUN_KEY, BoltFour.State::class.java)
+            }
+            pendingFourRun = null
             pendingThunderRun = null
             val menuOpen = pendingArcadeMenu || savedInstanceState?.getBoolean(ARCADE_MENU_KEY) == true
             pendingArcadeMenu = false
-            if (run != null || menuOpen) openKeychainArcade(run)
+            if (run != null || fourRun != null || menuOpen) openKeychainArcade(run, fourRun)
         }
         requireActivity().onBackPressedDispatcher.addCallback(viewLifecycleOwner,
             object : androidx.activity.OnBackPressedCallback(true) {
@@ -1774,10 +1781,13 @@ class AppDrawerFragment : BaseFragment() {
         if (!launch()) searchActionReturn = null
     }
 
-    private fun openKeychainArcade(state: ThunderBlocks.State? = null) {
+    private fun openKeychainArcade(
+        state: ThunderBlocks.State? = null,
+        fourState: BoltFour.State? = null,
+    ) {
         cancelAutoLaunch()
         binding.search.hideKeyboard()
-        val game = KeychainArcadeView(requireContext(), state, ::closeKeychainArcade)
+        val game = KeychainArcadeView(requireContext(), state, fourState, ::closeKeychainArcade)
         keychainArcade = game
         binding.searchPanel.isVisible = false
         binding.root.addView(game, android.widget.LinearLayout.LayoutParams(
@@ -2726,8 +2736,12 @@ class AppDrawerFragment : BaseFragment() {
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
         val run = keychainArcade?.snapshot() ?: pendingThunderRun
-        if (run != null) outState.putSerializable(THUNDER_RUN_KEY, run)
-        else if (keychainArcade != null || pendingArcadeMenu) outState.putBoolean(ARCADE_MENU_KEY, true)
+        val fourRun = keychainArcade?.snapshotFour() ?: pendingFourRun
+        when {
+            run != null -> outState.putSerializable(THUNDER_RUN_KEY, run)
+            fourRun != null -> outState.putSerializable(FOUR_RUN_KEY, fourRun)
+            keychainArcade != null || pendingArcadeMenu -> outState.putBoolean(ARCADE_MENU_KEY, true)
+        }
     }
 
     override fun onDestroyView() {
@@ -2739,7 +2753,8 @@ class AppDrawerFragment : BaseFragment() {
         choosingWallpaperImage = false
         scanningHomeExplicitly = false
         pendingThunderRun = keychainArcade?.snapshot()
-        pendingArcadeMenu = keychainArcade != null && pendingThunderRun == null
+        pendingFourRun = keychainArcade?.snapshotFour()
+        pendingArcadeMenu = keychainArcade != null && pendingThunderRun == null && pendingFourRun == null
         closeKeychainArcade()
         clearThunderEmpty()
         binding.root.viewTreeObserver.removeOnWindowFocusChangeListener(searchWindowFocusListener)
