@@ -1,12 +1,18 @@
 package app.olauncher.ui
 
 import android.content.Context
+import android.content.res.ColorStateList
+import android.graphics.Color
+import android.graphics.drawable.GradientDrawable
+import android.graphics.drawable.RippleDrawable
 import android.view.View
 import android.view.ViewGroup
 import android.widget.TextView
+import androidx.core.graphics.ColorUtils
 import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.RecyclerView
 import app.olauncher.R
+import app.olauncher.helper.getColorFromAttr
 
 internal enum class HomeMenuAction(
     val rowId: Int,
@@ -65,6 +71,7 @@ internal class HomeSettingsSearchAdapter(
         val action = HomeMenuAction.entries[viewType]
         val row = createRow(parent.context, action)
         (row.parent as ViewGroup).removeView(row)
+        styleSearchResult(row)
         row.visibility = View.VISIBLE
         row.layoutParams = RecyclerView.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT,
@@ -72,6 +79,49 @@ internal class HomeSettingsSearchAdapter(
         )
         row.setOnClickListener { open(action) }
         return Holder(row)
+    }
+
+    private fun styleSearchResult(row: TextView) {
+        val context = row.context
+        val wallpaper = WallpaperThemeColors.from(context)
+        val preferred = context.getColorFromAttr(R.attr.boltResultTextColor)
+        val backing = if (ColorUtils.calculateLuminance(preferred) > 0.5) Color.BLACK else Color.WHITE
+        val panel = ColorUtils.compositeColors(
+            wallpaper?.panel ?: context.getColorFromAttr(R.attr.boltPanelColor), backing,
+        )
+        val top = ColorUtils.compositeColors(
+            wallpaper?.row ?: context.getColorFromAttr(R.attr.boltRowColor), panel,
+        )
+        val bottom = ColorUtils.compositeColors(
+            wallpaper?.row ?: context.getColorFromAttr(R.attr.boltRowBottomColor), panel,
+        )
+
+        // Keep the theme color where it works across the entire row, including its pressed state.
+        fun contrast(text: Int, surface: Int): Double {
+            val pressed = ColorUtils.compositeColors(ColorUtils.setAlphaComponent(text, 16), surface)
+            return minOf(ColorUtils.calculateContrast(text, surface), ColorUtils.calculateContrast(text, pressed))
+        }
+        fun minimumContrast(text: Int) = minOf(contrast(text, top), contrast(text, bottom))
+        val textColor = when {
+            minimumContrast(preferred) >= 4.5 -> preferred
+            minimumContrast(Color.WHITE) > minimumContrast(Color.BLACK) -> Color.WHITE
+            else -> Color.BLACK
+        }
+        val fallbackSurface = if (contrast(textColor, panel) >= 4.5) panel
+            else if (textColor == Color.WHITE) Color.BLACK else Color.WHITE
+        val fill = GradientDrawable(
+            GradientDrawable.Orientation.TOP_BOTTOM,
+            intArrayOf(
+                if (contrast(textColor, top) >= 4.5) top else fallbackSurface,
+                if (contrast(textColor, bottom) >= 4.5) bottom else fallbackSurface,
+            ),
+        ).apply {
+            cornerRadius = context.resources.getDimension(R.dimen.bolt_search_corner_radius)
+        }
+        row.setTextColor(textColor)
+        row.background = RippleDrawable(
+            ColorStateList.valueOf(ColorUtils.setAlphaComponent(textColor, 16)), fill, null,
+        )
     }
 
     // The action-specific view type binds the same menu row for the lifetime of the holder.
