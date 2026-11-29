@@ -11,6 +11,7 @@ import android.graphics.drawable.InsetDrawable
 import android.graphics.drawable.RippleDrawable
 import android.media.AudioManager
 import android.media.ToneGenerator
+import android.os.SystemClock
 import android.view.Gravity
 import android.view.MotionEvent
 import android.view.View
@@ -20,6 +21,7 @@ import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.TextView
 import app.olauncher.R
+import app.olauncher.ui.LauncherMotion
 import kotlin.math.roundToInt
 
 internal class BoltSnakeView(context: Context, exit: () -> Unit) : LinearLayout(context) {
@@ -31,6 +33,10 @@ internal class BoltSnakeView(context: Context, exit: () -> Unit) : LinearLayout(
     private var tone: ToneGenerator? = null
     private var game: BoltSnake? = null
     private var running = false
+    private var smoothMovement = false
+    private var previousBody: List<Int> = emptyList()
+    private var motionStarted = 0L
+    private var motionDuration = 1L
 
     private val message = label(15f).apply {
         accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
@@ -50,9 +56,16 @@ internal class BoltSnakeView(context: Context, exit: () -> Unit) : LinearLayout(
                     canvas.drawCircle(left + (col + .5f) * unit, top + (row + .5f) * unit, unit * .075f, paint)
                 }
             }
-            for ((index, cell) in run.body.withIndex()) {
-                val x = left + cell % BoltSnake.WIDTH * unit
-                val y = top + cell / BoltSnake.WIDTH * unit
+            val progress = if (running && previousBody.isNotEmpty()) {
+                ((SystemClock.uptimeMillis() - motionStarted).toFloat() / motionDuration).coerceIn(0f, 1f)
+            } else 1f
+            for (index in run.body.indices) {
+                val cell = run.body[index]
+                val origin = previousBody.getOrNull(index) ?: cell
+                val fromX = origin % BoltSnake.WIDTH
+                val fromY = origin / BoltSnake.WIDTH
+                val x = left + (fromX + (cell % BoltSnake.WIDTH - fromX) * progress) * unit
+                val y = top + (fromY + (cell / BoltSnake.WIDTH - fromY) * progress) * unit
                 paint.color = ink
                 canvas.drawRoundRect(x + .07f * unit, y + .07f * unit, x + .93f * unit, y + .93f * unit,
                     unit * .15f, unit * .15f, paint)
@@ -66,6 +79,7 @@ internal class BoltSnakeView(context: Context, exit: () -> Unit) : LinearLayout(
                 canvas.drawCircle(left + (cell % BoltSnake.WIDTH + .5f) * unit,
                     top + (cell / BoltSnake.WIDTH + .5f) * unit, unit * .32f, paint)
             }
+            if (progress < 1f) postInvalidateOnAnimation()
         }
     }
     private val start = button(R.string.bolt_snake_start, action = ::startOrPause)
@@ -74,6 +88,7 @@ internal class BoltSnakeView(context: Context, exit: () -> Unit) : LinearLayout(
         override fun run() {
             val run = game ?: return
             if (!running) return
+            previousBody = if (smoothMovement) run.body.toList() else emptyList()
             when (run.step()) {
                 BoltSnake.Step.MOVED -> Unit
                 BoltSnake.Step.ATE -> beep(ToneGenerator.TONE_PROP_BEEP)
@@ -86,6 +101,8 @@ internal class BoltSnakeView(context: Context, exit: () -> Unit) : LinearLayout(
                 best = run.score
                 prefs.edit().putInt("best", best).apply()
             }
+            motionStarted = SystemClock.uptimeMillis()
+            motionDuration = (tickDelay(run.score) * 3 / 4).coerceAtMost(145L)
             refresh()
             if (running) scheduleTick(run.score)
         }
@@ -152,15 +169,18 @@ internal class BoltSnakeView(context: Context, exit: () -> Unit) : LinearLayout(
             return
         }
         if (game?.finished != false) game = BoltSnake()
+        smoothMovement = LauncherMotion.isEnabled(context)
+        previousBody = emptyList()
         running = true
         refresh()
         scheduleTick(game?.score ?: 0)
     }
 
     private fun scheduleTick(score: Int) {
-        val delay = (300L - score / 4 * 15L).coerceAtLeast(85L)
-        postDelayed(tick, delay)
+        postDelayed(tick, tickDelay(score))
     }
+
+    private fun tickDelay(score: Int) = (300L - score / 4 * 15L).coerceAtLeast(85L)
 
     private fun toggleSound() {
         soundOn = !soundOn
