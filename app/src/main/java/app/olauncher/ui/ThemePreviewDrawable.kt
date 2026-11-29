@@ -39,17 +39,41 @@ internal class ThemePreviewDrawable(context: Context, candidate: Prefs.LauncherT
     private val selected = wallpaper?.accent ?: color(R.attr.boltSelectedRowColor)
     private val selectedEnd = wallpaper?.accent ?: color(R.attr.boltSelectedRowEndColor, selected)
     private val selectedOutline = wallpaper?.accent ?: color(R.attr.boltSelectedRowOutlineColor)
+    private val secondary = color(R.attr.boltResultSecondaryColor, color(R.attr.boltResultTextColor))
     private val dock = wallpaper?.dock ?: color(R.attr.boltDockColor)
     private val dockTop = ColorUtils.compositeColors(color(R.attr.boltDockTopColor), dock)
     private val cursor = wallpaper?.accent ?: color(R.attr.boltSearchCursorColor)
     private val text = color(R.attr.boltResultTextColor)
     private val selectedText = if (wallpaper != null) Color.BLACK else color(R.attr.boltSelectedRowTextColor)
+    private val previewTypeface = TypedValue().let { value ->
+        if (theme.resolveAttribute(R.attr.mainFontFamily, value, true)) {
+            Typeface.create(value.string?.toString(), Typeface.NORMAL)
+        } else Typeface.DEFAULT
+    }
+    private val selectedTypeface = Typeface.create(previewTypeface, Typeface.BOLD)
     private val panelRadius = dimension(R.attr.boltPanelCornerRadius, 13f)
     private val selectedRadius = dimension(R.attr.boltSelectedRowCornerRadius, 9f)
     private val panelFill = gradient(panel, panelEnd, 0f, 280f, horizontal = true)
-    private val rowFill = gradient(row, rowEnd, 9f, 44f)
+    private val rowFill = gradient(row, rowEnd, 15f, 48f)
     private val selectionFill = gradient(selected, selectedEnd, 8f, 272f, horizontal = true)
-    private val dockFill = gradient(dockTop, dock, 105f, 144f)
+    private val dockFill = gradient(dockTop, dock, 105f, 139f)
+    private val backdrop = LinearGradient(
+        0f, 0f, 280f, 152f, 0xFF4C626E.toInt(), 0xFF18212B.toInt(), Shader.TileMode.CLAMP,
+    )
+    private val search = icon(context, R.drawable.dock_search, 20, 113, 40, 133)
+        ?.apply { setTint(secondary) }
+    private val resultIcon = icon(context, R.drawable.dock_settings, 22, 22, 41, 41)
+        ?.apply { setTint(text) }
+    private val matchIcon = icon(context, R.drawable.dock_settings, 22, 66, 41, 85)
+        ?.apply { setTint(selectedText) }
+    private val enterArrow = Path().apply {
+        moveTo(256f, 71f)
+        lineTo(256f, 79f)
+        lineTo(246f, 79f)
+        moveTo(249f, 76f)
+        lineTo(246f, 79f)
+        lineTo(249f, 82f)
+    }
     private val paperRule = ContextCompat.getColor(context, R.color.bolt_notebook_rule)
     private val paperNotebook = candidate == Prefs.LauncherTheme.PAPER_NOTEBOOK
     private val orchard = if (candidate == Prefs.LauncherTheme.COZY_QUEST) {
@@ -65,7 +89,7 @@ internal class ThemePreviewDrawable(context: Context, candidate: Prefs.LauncherT
             Prefs.LauncherTheme.WINDOWS_XP -> R.drawable.xp_web
             else -> R.drawable.dock_web
         },
-        201, 116, 222, 137,
+        201, 112, 222, 133,
     ).apply {
         if (candidate != Prefs.LauncherTheme.LIQUID_GLASS && candidate != Prefs.LauncherTheme.WINDOWS_XP) {
             this?.setTint(wallpaper?.accent ?: color(R.attr.boltResultActionColor))
@@ -81,7 +105,7 @@ internal class ThemePreviewDrawable(context: Context, candidate: Prefs.LauncherT
             Prefs.LauncherTheme.WINDOWS_XP -> R.drawable.xp_lightning
             else -> R.drawable.bolt_search_lightning
         },
-        236, 113, 263, 140,
+        235, 109, 262, 136,
     ).apply {
         val tint = when (candidate) {
             Prefs.LauncherTheme.DEFAULT, Prefs.LauncherTheme.WALLPAPER -> wallpaper?.accent ?: Color.WHITE
@@ -91,11 +115,11 @@ internal class ThemePreviewDrawable(context: Context, candidate: Prefs.LauncherT
         }
         if (tint != null) this?.setTint(tint)
     }
-    private val normalLabel = previewLabel(context.getString(R.string.bolt_palette_preview_normal_result), 252f)
+    private val normalLabel = previewLabel(context.getString(R.string.bolt_palette_preview_normal_result), 200f)
     private val selectedLabel = previewLabel(
-        context.getString(R.string.bolt_theme_preview_selected_result), 252f, Typeface.DEFAULT_BOLD,
+        context.getString(R.string.bolt_theme_preview_selected_result), 180f, selectedTypeface,
     )
-    private val searchLabel = previewLabel(context.getString(R.string.bolt_palette_preview_search), 168f)
+    private val searchLabel = previewLabel(context.getString(R.string.bolt_palette_preview_search), 143f)
 
     override fun getIntrinsicWidth() = (280 * density).roundToInt()
     override fun getIntrinsicHeight() = (152 * density).roundToInt()
@@ -107,7 +131,7 @@ internal class ThemePreviewDrawable(context: Context, candidate: Prefs.LauncherT
         canvas.scale(bounds.width() / 280f, bounds.height() / 152f)
         canvas.clipPath(panelClip)
         if (orchard == null) {
-            fill(canvas, 0f, 0f, 280f, 152f, panelRadius, 0xFF18212B.toInt())
+            fill(canvas, 0f, 0f, 280f, 152f, panelRadius, Color.WHITE, backdrop)
             fill(canvas, 0f, 0f, 280f, 152f, panelRadius, panel, panelFill)
         } else {
             orchard.draw(canvas)
@@ -117,17 +141,31 @@ internal class ThemePreviewDrawable(context: Context, candidate: Prefs.LauncherT
             paint.color = paperRule
             for (y in 16..96 step 10) canvas.drawLine(8f, y.toFloat(), 272f, y.toFloat(), paint)
         }
-        fill(canvas, 8f, 9f, 272f, 44f, 9f, row, rowFill)
-        fill(canvas, 8f, 50f, 272f, 89f, selectedRadius, selected, selectionFill)
-        outline(canvas, 8.5f, 50.5f, 271.5f, 88.5f, selectedRadius, selectedOutline)
-        label(canvas, normalLabel, 20f, 32f, text)
-        label(canvas, selectedLabel, 20f, 75f, selectedText, Typeface.DEFAULT_BOLD)
+        fill(canvas, 10f, 14f, 270f, 49f, 9f, row, rowFill)
+        fill(canvas, 10f, 55f, 270f, 95f, selectedRadius, selected, selectionFill)
+        outline(canvas, 10.5f, 55.5f, 269.5f, 94.5f, selectedRadius, selectedOutline)
+        fill(canvas, 17f, 17f, 46f, 46f, 7f, ColorUtils.setAlphaComponent(text, 20))
+        fill(canvas, 17f, 61f, 46f, 90f, 7f, ColorUtils.setAlphaComponent(selectedText, 28))
+        resultIcon?.draw(canvas)
+        matchIcon?.draw(canvas)
+        label(canvas, normalLabel, 54f, 37f, text)
+        label(canvas, selectedLabel, 54f, 80f, selectedText, selectedTypeface)
+        paint.color = selectedText
+        paint.style = Paint.Style.STROKE
+        paint.strokeWidth = 1.5f
+        canvas.drawPath(enterArrow, paint)
+        paint.style = Paint.Style.FILL
+        paint.strokeWidth = 1f
 
         paint.color = outline
-        canvas.drawLine(12f, 98f, 268f, 98f, paint)
-        fill(canvas, 8f, 105f, 272f, 144f, 9f, dock, dockFill)
-        val cursorLeft = 24f + label(canvas, searchLabel, 20f, 131f, text)
-        fill(canvas, cursorLeft, 117f, cursorLeft + 1.5f, 134f, 0f, cursor)
+        canvas.drawLine(12f, 100f, 268f, 100f, paint)
+        fill(canvas, 10f, 106f, 270f, 140f, 9f, dock, dockFill)
+        outline(canvas, 10.5f, 106.5f, 269.5f, 139.5f, 9f, outline)
+        search?.draw(canvas)
+        val cursorLeft = 51f + label(canvas, searchLabel, 46f, 128f, text)
+        fill(canvas, cursorLeft, 113f, cursorLeft + 1.5f, 131f, 0f, cursor)
+        paint.color = outline
+        canvas.drawLine(229f, 113f, 229f, 133f, paint)
         web?.draw(canvas)
         thunder?.draw(canvas)
         outline(canvas, 0.5f, 0.5f, 279.5f, 151.5f, panelRadius, outline)
@@ -135,7 +173,7 @@ internal class ThemePreviewDrawable(context: Context, candidate: Prefs.LauncherT
     }
 
     private fun label(
-        canvas: Canvas, label: String, x: Float, baseline: Float, color: Int, typeface: Typeface = Typeface.DEFAULT,
+        canvas: Canvas, label: String, x: Float, baseline: Float, color: Int, typeface: Typeface = previewTypeface,
     ): Float {
         paint.color = color
         paint.typeface = typeface
@@ -144,7 +182,7 @@ internal class ThemePreviewDrawable(context: Context, candidate: Prefs.LauncherT
         return paint.measureText(label)
     }
 
-    private fun previewLabel(label: String, maxWidth: Float, typeface: Typeface = Typeface.DEFAULT): String {
+    private fun previewLabel(label: String, maxWidth: Float, typeface: Typeface = previewTypeface): String {
         val textPaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
             this.typeface = typeface
             textSize = 15f
