@@ -1,16 +1,18 @@
 package app.olauncher.ui
 
 import android.content.Context
-import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.TextView
 import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.RecyclerView
 import app.olauncher.R
-import app.olauncher.databinding.DialogHomeSettingsBinding
 
-internal enum class HomeMenuAction(val rowId: Int, val title: Int) {
+internal enum class HomeMenuAction(
+    val rowId: Int,
+    val title: Int,
+    val isWallpaperScanOption: Boolean = false,
+) {
     APPEARANCE(R.id.appearance, R.string.bolt_home_menu_appearance),
     THEME(R.id.launcherTheme, R.string.bolt_theme),
     SET_WALLPAPER(R.id.setWallpaper, R.string.bolt_set_wallpaper),
@@ -18,11 +20,17 @@ internal enum class HomeMenuAction(val rowId: Int, val title: Int) {
     LAUNCHER_SETTINGS(R.id.launcherSettings, R.string.bolt_launcher_settings),
     SYSTEM_SETTINGS(R.id.systemSettings, R.string.bolt_system_settings),
     POWER_MENU(R.id.powerMenu, R.string.bolt_power_menu),
+    MATCH_WALLPAPER(R.id.matchWallpaper, R.string.bolt_scan_current_wallpaper, isWallpaperScanOption = true),
+    MATCH_IMAGE(R.id.matchImage, R.string.bolt_scan_wallpaper_image, isWallpaperScanOption = true),
+    APPLY_PALETTE(R.id.applyPalette, R.string.bolt_apply_wallpaper_palette, isWallpaperScanOption = true),
+    RESET_WALLPAPER_COLORS(R.id.reset, R.string.bolt_reset_wallpaper_colors, isWallpaperScanOption = true);
+
+    val requiresDefaultTheme get() = this == SCAN_WALLPAPER || isWallpaperScanOption
 }
 
 internal class HomeSettingsSearchAdapter(
     context: Context,
-    private val styleRows: (DialogHomeSettingsBinding) -> Unit,
+    private val createRow: (Context, HomeMenuAction) -> TextView,
     private val open: (HomeMenuAction) -> Unit,
 ) : RecyclerView.Adapter<HomeSettingsSearchAdapter.Holder>() {
     private val whitespace = Regex("\\s+")
@@ -35,7 +43,7 @@ internal class HomeSettingsSearchAdapter(
     fun filter(query: String, scanWallpaperAvailable: Boolean) {
         val words = query.trim().split(whitespace)
         val matches = if (query.isBlank()) emptyList() else HomeMenuAction.entries.filter { action ->
-            (action != HomeMenuAction.SCAN_WALLPAPER || scanWallpaperAvailable) &&
+            (!action.requiresDefaultTheme || scanWallpaperAvailable) &&
                 words.all { word -> titleWords.getValue(action).any { it.startsWith(word, ignoreCase = true) } }
         }
         if (results == matches) return
@@ -55,9 +63,7 @@ internal class HomeSettingsSearchAdapter(
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): Holder {
         val action = HomeMenuAction.entries[viewType]
-        val menu = DialogHomeSettingsBinding.inflate(LayoutInflater.from(parent.context))
-        styleRows(menu)
-        val row = menu.root.findViewById<TextView>(action.rowId)
+        val row = createRow(parent.context, action)
         (row.parent as ViewGroup).removeView(row)
         row.visibility = View.VISIBLE
         row.layoutParams = RecyclerView.LayoutParams(

@@ -1864,7 +1864,7 @@ class AppDrawerFragment : BaseFragment() {
         menu.appearanceOptions.isVisible = showAppearance
         if (showAppearance) dialog.setOnCancelListener { showHomeSettings() }
         styleHomeMenuRows(menu)
-        for (action in HomeMenuAction.entries) {
+        for (action in HomeMenuAction.entries.filterNot { it.isWallpaperScanOption }) {
             val row = menu.root.findViewById<TextView>(action.rowId)
             row.isVisible = action != HomeMenuAction.SCAN_WALLPAPER || canCustomizeWallpaper()
             row.setOnClickListener {
@@ -1974,12 +1974,35 @@ class AppDrawerFragment : BaseFragment() {
             }
             HomeMenuAction.SCAN_WALLPAPER -> showWallpaperScanOptions()
             HomeMenuAction.POWER_MENU -> openPowerMenu()
+            HomeMenuAction.MATCH_WALLPAPER -> {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
+                    scanHomeWallpaper(explicit = true)
+                } else {
+                    requireContext().showToast(getString(R.string.bolt_wallpaper_match_unavailable))
+                }
+            }
+            HomeMenuAction.MATCH_IMAGE -> chooseWallpaperImage(pickWallpaperImage)
+            HomeMenuAction.APPLY_PALETTE -> {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
+                    loadWallpaperPalettes()
+                } else {
+                    requireContext().showToast(getString(R.string.bolt_wallpaper_match_unavailable))
+                }
+            }
+            HomeMenuAction.RESET_WALLPAPER_COLORS -> {
+                wallpaperScan?.cancel()
+                scanningHomeExplicitly = false
+                stopWatchingWallpaper()
+                val changed = prefs.wallpaperPalette != null || prefs.generatedWallpaperTheme != null
+                prefs.resetWallpaperAppearance()
+                if (changed) requireActivity().recreate()
+            }
         }
     }
 
     private fun selectHomeMenuResult(action: HomeMenuAction) {
         if (!canOpenWebSearch(currentResultsQuery()) || destinationsOnly ||
-            (action == HomeMenuAction.SCAN_WALLPAPER && !canCustomizeWallpaper())) return
+            (action.requiresDefaultTheme && !canCustomizeWallpaper())) return
         binding.search.hideKeyboard()
         openHomeMenuAction(action)
     }
@@ -2003,43 +2026,34 @@ class AppDrawerFragment : BaseFragment() {
         val builder = AlertDialog.Builder(requireContext())
         val menu = DialogWallpaperScanBinding.inflate(LayoutInflater.from(builder.context))
         val dialog = builder.setTitle(R.string.bolt_scan_wallpaper).setView(menu.root).create()
+        styleWallpaperScanRows(menu)
+        for (action in HomeMenuAction.entries.filter { it.isWallpaperScanOption }) {
+            menu.root.findViewById<TextView>(action.rowId).setOnClickListener {
+                dialog.dismiss()
+                openHomeMenuAction(action)
+            }
+        }
+        dialog.show()
+        dialog.applyWallpaperBackground()
+    }
+
+    private fun styleWallpaperScanRows(menu: DialogWallpaperScanBinding) {
         val tint = ColorStateList.valueOf(
-            wallpaperColors?.accent ?: builder.context.getColorFromAttr(R.attr.boltHomeMenuTextColor),
+            wallpaperColors?.accent ?: menu.root.context.getColorFromAttr(R.attr.boltHomeMenuTextColor),
         )
         listOf(menu.matchWallpaper, menu.matchImage, menu.applyPalette, menu.reset).forEach {
             tintCompoundDrawables(it, tint)
         }
-        menu.matchWallpaper.setOnClickListener {
-            dialog.dismiss()
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
-                scanHomeWallpaper(explicit = true)
-            } else {
-                requireContext().showToast(getString(R.string.bolt_wallpaper_match_unavailable))
-            }
+    }
+
+    private fun createHomeSettingsSearchRow(context: Context, action: HomeMenuAction): TextView {
+        val inflater = LayoutInflater.from(context)
+        val menu = if (action.isWallpaperScanOption) {
+            DialogWallpaperScanBinding.inflate(inflater).also(::styleWallpaperScanRows).root
+        } else {
+            DialogHomeSettingsBinding.inflate(inflater).also(::styleHomeMenuRows).root
         }
-        menu.matchImage.setOnClickListener {
-            dialog.dismiss()
-            chooseWallpaperImage(pickWallpaperImage)
-        }
-        menu.applyPalette.setOnClickListener {
-            dialog.dismiss()
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
-                loadWallpaperPalettes()
-            } else {
-                requireContext().showToast(getString(R.string.bolt_wallpaper_match_unavailable))
-            }
-        }
-        menu.reset.setOnClickListener {
-            dialog.dismiss()
-            wallpaperScan?.cancel()
-            scanningHomeExplicitly = false
-            stopWatchingWallpaper()
-            val changed = prefs.wallpaperPalette != null || prefs.generatedWallpaperTheme != null
-            prefs.resetWallpaperAppearance()
-            if (changed) requireActivity().recreate()
-        }
-        dialog.show()
-        dialog.applyWallpaperBackground()
+        return menu.findViewById(action.rowId)
     }
 
     @RequiresApi(Build.VERSION_CODES.O_MR1)
@@ -2531,7 +2545,7 @@ class AppDrawerFragment : BaseFragment() {
         destinationAdapter = SearchDestinationAdapter(::selectDestination, { activateAlias(it) }, { editAlias(it) })
         appResults = ConcatAdapter(adapter, appsSection)
         contactResults = ConcatAdapter(contactsAdapter, contactsSection)
-        settingsResults = HomeSettingsSearchAdapter(requireContext(), ::styleHomeMenuRows, ::selectHomeMenuResult)
+        settingsResults = HomeSettingsSearchAdapter(requireContext(), ::createHomeSettingsSearchRow, ::selectHomeMenuResult)
         settingsSection = SearchSectionAdapter(getString(R.string.bolt_settings_section))
         // Nonempty queries lay out bottom-first, so settings appear above both result groups.
         normalResults = ConcatAdapter(appResults, contactResults, settingsResults, settingsSection)

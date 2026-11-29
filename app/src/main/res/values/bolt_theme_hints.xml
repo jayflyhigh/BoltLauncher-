@@ -77,5 +77,5 @@
     <string name="bolt_wallpaper_crop_horizontal" translatable="false">Horizontal position</string>
     <string name="bolt_wallpaper_crop_vertical" translatable="false">Vertical position</string>
     <string name="bolt_wallpaper_crop_apply" translatable="false">Apply colors</string>
-    <string name="bolt_reset_wallpaper_colors" translatable="false">Reset</string>
+    <string name="bolt_reset_wallpaper_colors" translatable="false">Reset Colors</string>
 </resources>
