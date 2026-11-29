@@ -36,15 +36,15 @@
     <string name="arcade_rotate_label">ROTATE</string>
     <string name="arcade_confirm_reset">Restart this run?</string>
     <string name="bolt_four_title" translatable="false">Bolt Four</string>
-    <string name="bolt_four_turn">P%1$d · Column %2$d</string>
-    <string name="bolt_four_full">Column %1$d is full</string>
-    <string name="bolt_four_won">Player %1$d wins!</string>
-    <string name="bolt_four_draw">Draw game</string>
-    <string name="bolt_four_new_game">New game</string>
-    <string name="bolt_four_legend">P1 ●     P2 ○</string>
-    <string name="bolt_four_row">Row %1$d: %2$s</string>
-    <string name="bolt_four_empty">Empty</string>
-    <string name="bolt_four_solid">Player 1</string>
-    <string name="bolt_four_ring">Player 2</string>
-    <string name="bolt_blocks_save_preview">Screenshot preview for Bolt Blocks save slot %1$d</string>
+    <string name="bolt_four_turn" translatable="false">P%1$d · Column %2$d</string>
+    <string name="bolt_four_full" translatable="false">Column %1$d is full</string>
+    <string name="bolt_four_won" translatable="false">Player %1$d wins!</string>
+    <string name="bolt_four_draw" translatable="false">Draw game</string>
+    <string name="bolt_four_new_game" translatable="false">New game</string>
+    <string name="bolt_four_legend" translatable="false">P1 ●     P2 ○</string>
+    <string name="bolt_four_row" translatable="false">Row %1$d: %2$s</string>
+    <string name="bolt_four_empty" translatable="false">Empty</string>
+    <string name="bolt_four_solid" translatable="false">Player 1</string>
+    <string name="bolt_four_ring" translatable="false">Player 2</string>
+    <string name="bolt_blocks_save_preview" translatable="false">Screenshot preview for Bolt Blocks save slot %1$d</string>
 </resources>
