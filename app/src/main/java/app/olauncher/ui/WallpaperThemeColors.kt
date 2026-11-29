@@ -14,6 +14,7 @@ import androidx.appcompat.app.AlertDialog
 internal class WallpaperThemeColors(
     sample: WallpaperPalette.Sample,
     private val supporting: Int? = null,
+    private val invertBrightness: Boolean = false,
 ) {
     private val hsl = FloatArray(3).also { ColorUtils.colorToHSL(sample.base, it) }
 
@@ -29,10 +30,19 @@ internal class WallpaperThemeColors(
         lightness
     }
 
-    val panel = tone(rowLightness - 0.075f)
-    val panelEnd = supporting?.let { ColorUtils.blendARGB(panel, darkTone(it, 0.24f), 0.55f) }
-    val dock = supporting?.let { darkTone(it, 0.18f) } ?: tone(rowLightness - 0.03f)
-    val row = tone(rowLightness)
+    private fun brightnessTone(color: Int): Int {
+        if (!invertBrightness) return color
+        val hsl = FloatArray(3)
+        ColorUtils.colorToHSL(color, hsl)
+        hsl[2] = 1f - hsl[2]
+        return ColorUtils.HSLToColor(hsl)
+    }
+
+    private val originalPanel = tone(rowLightness - 0.075f)
+    val panel = brightnessTone(originalPanel)
+    val panelEnd = supporting?.let { brightnessTone(ColorUtils.blendARGB(originalPanel, darkTone(it, 0.24f), 0.55f)) }
+    val dock = brightnessTone(supporting?.let { darkTone(it, 0.18f) } ?: tone(rowLightness - 0.03f))
+    val row = brightnessTone(tone(rowLightness))
     val accent = FloatArray(3).let {
         ColorUtils.colorToHSL(sample.accent, it)
         it[1] = it[1].coerceAtMost(chromaLimit(sample.accent, 1f))
@@ -42,11 +52,11 @@ internal class WallpaperThemeColors(
             it[2] += 0.01f
             color = ColorUtils.HSLToColor(it)
         }
-        color
+        brightnessTone(color)
     }
 
     val outline = supporting?.let { ColorUtils.blendARGB(panel, accent, 0.52f) }
-        ?: ColorUtils.blendARGB(panel, Color.WHITE, 0.34f)
+        ?: ColorUtils.blendARGB(panel, if (invertBrightness) Color.BLACK else Color.WHITE, 0.34f)
 
 
     private val previewColors by lazy {
@@ -98,10 +108,10 @@ internal class WallpaperThemeColors(
 
         fun forTheme(prefs: Prefs, theme: Prefs.LauncherTheme): WallpaperThemeColors? = when (theme) {
             Prefs.LauncherTheme.DEFAULT -> prefs.generatedWallpaperTheme?.let {
-                WallpaperThemeColors(it.sample, it.supporting)
+                WallpaperThemeColors(it.sample, it.supporting, it.invertBrightness)
             } ?: prefs.wallpaperSample?.let { WallpaperThemeColors(it) }
             Prefs.LauncherTheme.WALLPAPER -> prefs.generatedWallpaperTheme?.let {
-                WallpaperThemeColors(it.sample, it.supporting)
+                WallpaperThemeColors(it.sample, it.supporting, it.invertBrightness)
             }
             else -> null
         }

@@ -57,7 +57,7 @@ internal class WallpaperPalettePreview(context: Context) : View(context) {
         paint.color = palette.outline
         canvas.drawLine(12f, 98f, 268f, 98f, paint)
         fill(canvas, 8f, 105f, 272f, 144f, palette.dock)
-        label(canvas, search, 20f, 130f, Color.WHITE)
+        label(canvas, search, 20f, 130f, if (androidx.core.graphics.ColorUtils.calculateContrast(Color.BLACK, palette.dock) >= androidx.core.graphics.ColorUtils.calculateContrast(Color.WHITE, palette.dock)) Color.BLACK else Color.WHITE)
         paint.color = palette.accent
         val cursorLeft = 24f + paint.measureText(search)
         canvas.drawRect(cursorLeft, 116f, cursorLeft + 1.5f, 132f, paint)

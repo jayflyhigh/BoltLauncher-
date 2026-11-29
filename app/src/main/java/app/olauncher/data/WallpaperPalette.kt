@@ -28,13 +28,22 @@ internal enum class WallpaperPalette(@StyleRes val overlay: Int) {
 
     data class Sample(val base: Int, val accent: Int)
 
-    data class GeneratedTheme(val sample: Sample, val supporting: Int) {
-        fun inverted(): GeneratedTheme = GeneratedTheme(
-            sample = Sample(invertRgb(sample.base), invertRgb(sample.accent)),
-            supporting = invertRgb(supporting),
-        )
+    data class GeneratedTheme(val sample: Sample, val supporting: Int, val invertBrightness: Boolean = false) {
+        fun inverted(): GeneratedTheme = copy(invertBrightness = !invertBrightness)
 
-        private fun invertRgb(color: Int): Int = color xor 0x00FFFFFF
+        val overlay: Int
+            get() = forColor(sample.base).let { palette ->
+                if (!invertBrightness) palette.overlay else when (palette) {
+                    ROSE -> R.style.WallpaperPaletteRoseInverted
+                    AMBER -> R.style.WallpaperPaletteAmberInverted
+                    OLIVE -> R.style.WallpaperPaletteOliveInverted
+                    GREEN -> R.style.WallpaperPaletteGreenInverted
+                    TEAL -> R.style.WallpaperPaletteTealInverted
+                    BLUE -> R.style.WallpaperPaletteBlueInverted
+                    VIOLET -> R.style.WallpaperPaletteVioletInverted
+                    SLATE -> R.style.WallpaperPaletteSlateInverted
+                }
+            }
     }
 
     companion object {

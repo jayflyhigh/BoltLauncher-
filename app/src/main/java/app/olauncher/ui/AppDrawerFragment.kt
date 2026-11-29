@@ -2114,7 +2114,7 @@ class AppDrawerFragment : BaseFragment() {
         val invertedOptions by lazy {
             options.map { (palette, _) ->
                 val inverted = palette.inverted()
-                inverted to WallpaperThemeColors(inverted.sample, inverted.supporting)
+                inverted to WallpaperThemeColors(inverted.sample, inverted.supporting, inverted.invertBrightness)
             }
         }
         var displayedOptions = options
@@ -2143,7 +2143,7 @@ class AppDrawerFragment : BaseFragment() {
         fun previewTextColors(palettes: List<Pair<WallpaperPalette.GeneratedTheme, WallpaperThemeColors>>) =
             palettes.map { (palette, _) ->
                 val themedContext = android.view.ContextThemeWrapper(
-                    builder.context, WallpaperPalette.forColor(palette.sample.base).overlay,
+                    builder.context, palette.overlay,
                 )
                 themedContext.getColorFromAttr(R.attr.boltResultTextColor) to
                     themedContext.getColorFromAttr(R.attr.boltSelectedRowTextColor)
