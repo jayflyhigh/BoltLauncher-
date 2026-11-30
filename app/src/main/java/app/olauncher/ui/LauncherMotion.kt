@@ -81,6 +81,9 @@ internal object LauncherMotion {
                     )
                     play(slide(0f, 22f), 330L, OvershootInterpolator(1.35f))
                 }
+                LauncherTheme.PALM_PILOT -> {
+                    play(fade(0.45f), 120L, LinearInterpolator())
+                }
                 LauncherTheme.E_INK -> {
                     // A quick two-tone refresh with no spatial movement.
                     play(fade(0.40f), 145L, PathInterpolator(

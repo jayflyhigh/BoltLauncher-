@@ -33,6 +33,13 @@ internal data class SearchHints(
                 R.string.bolt_hint_liquid_thunder,
                 R.string.bolt_hint_liquid_rename,
             )
+            Prefs.LauncherTheme.PALM_PILOT -> SearchHints(
+                R.string.bolt_hint_default_home,
+                R.string.bolt_hint_default_regular,
+                R.string.bolt_hint_default_destination,
+                R.string.bolt_hint_default_thunder,
+                R.string.bolt_hint_default_rename,
+            )
             Prefs.LauncherTheme.E_INK -> SearchHints(
                 R.string.bolt_hint_eink_home,
                 R.string.bolt_hint_eink_regular,
