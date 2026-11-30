@@ -85,6 +85,12 @@ internal fun TextView.styleAliasBadge(color: Int, usesPresetColor: Boolean = fal
             }
             background = InAppSearch.background(fill, density)
         }
+        Prefs.LauncherTheme.PALM_PILOT -> {
+            background = InAppSearch.background(0xFF344A50.toInt(), density).apply {
+                cornerRadius = 2f * density
+                setStroke(stroke, 0xFF172B30.toInt())
+            }
+        }
         Prefs.LauncherTheme.WALLPAPER -> {
             val colors = WallpaperThemeColors.from(context)
             val fill = if (usesPresetColor && colors != null) colors.dock else color or Color.BLACK

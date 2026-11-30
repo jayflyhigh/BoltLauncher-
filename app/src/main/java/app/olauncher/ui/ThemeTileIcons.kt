@@ -61,7 +61,7 @@ private fun Context.themeTileIcon(
             getColorFromAttr(R.attr.boltIconTileBottomColor),
         ),
     ).apply {
-        cornerRadius = 9f * density
+        cornerRadius = (if (prefs.launcherTheme == Prefs.LauncherTheme.PALM_PILOT) 2f else 9f) * density
         setStroke(density.roundToInt().coerceAtLeast(1), getColorFromAttr(R.attr.boltIconTileOutlineColor))
     }).apply { setSize(size, size) }
     // Glyph tint stays on the vector when AppCompat clears the image's color filter.

@@ -206,6 +206,7 @@ class Prefs(context: Context) {
         LIQUID_GLASS("liquid_glass", R.string.bolt_liquid_glass, R.style.LiquidGlassOverlay),
         COZY_QUEST("cozy_quest", R.string.bolt_cozy, R.style.CozyQuestOverlay),
         E_INK("e_ink", R.string.bolt_eink, R.style.EInkOverlay),
+        PALM_PILOT("palm_pilot", R.string.bolt_palm_pilot, R.style.PalmPilotOverlay),
         PAPER_NOTEBOOK("paper_notebook", R.string.bolt_paper_notebook, R.style.PaperNotebookOverlay),
         SMOKED_GLASS("smoked_glass", R.string.bolt_smoked_glass, R.style.SmokedGlassOverlay),
         WINDOWS_XP("windows_xp", R.string.bolt_windows_xp, R.style.WindowsXpOverlay),

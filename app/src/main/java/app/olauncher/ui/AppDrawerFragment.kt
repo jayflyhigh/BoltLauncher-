@@ -465,7 +465,7 @@ class AppDrawerFragment : BaseFragment() {
         windowsXpTheme = prefs.launcherTheme == Prefs.LauncherTheme.WINDOWS_XP
         liquidGlass = prefs.launcherTheme == Prefs.LauncherTheme.LIQUID_GLASS
         usesThemeTileIcons = when (prefs.launcherTheme) {
-            Prefs.LauncherTheme.WII_U, Prefs.LauncherTheme.SEATTLE_SEAHAWKS -> true
+            Prefs.LauncherTheme.PALM_PILOT, Prefs.LauncherTheme.WII_U, Prefs.LauncherTheme.SEATTLE_SEAHAWKS -> true
             else -> false
         }
         val dockIcons = with(binding) {
@@ -1367,7 +1367,7 @@ class AppDrawerFragment : BaseFragment() {
                 Prefs.LauncherTheme.SMOKED_GLASS -> R.drawable.bolt_smoked_calculator
                 Prefs.LauncherTheme.WINDOWS_XP -> R.drawable.xp_calculator
                 Prefs.LauncherTheme.COZY_QUEST -> R.drawable.bolt_cozy_calculator
-                Prefs.LauncherTheme.E_INK -> R.drawable.bolt_eink_calculator
+                Prefs.LauncherTheme.E_INK, Prefs.LauncherTheme.PALM_PILOT -> R.drawable.bolt_eink_calculator
                 Prefs.LauncherTheme.PAPER_NOTEBOOK -> R.drawable.bolt_notebook_calculator
                 else -> R.drawable.dock_calculator
             }
@@ -1376,7 +1376,7 @@ class AppDrawerFragment : BaseFragment() {
                 Prefs.LauncherTheme.SMOKED_GLASS -> R.drawable.bolt_smoked_weather
                 Prefs.LauncherTheme.WINDOWS_XP -> R.drawable.xp_weather
                 Prefs.LauncherTheme.COZY_QUEST -> R.drawable.bolt_cozy_weather
-                Prefs.LauncherTheme.E_INK -> R.drawable.bolt_eink_weather
+                Prefs.LauncherTheme.E_INK, Prefs.LauncherTheme.PALM_PILOT -> R.drawable.bolt_eink_weather
                 Prefs.LauncherTheme.PAPER_NOTEBOOK -> R.drawable.bolt_notebook_weather
                 else -> R.drawable.dock_weather
             }
