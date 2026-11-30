@@ -75,6 +75,7 @@ internal class ThemePreviewDrawable(context: Context, candidate: Prefs.LauncherT
         lineTo(249f, 82f)
     }
     private val paperRule = ContextCompat.getColor(context, R.color.bolt_notebook_rule)
+    private val palmPilot = candidate == Prefs.LauncherTheme.PALM_PILOT
     private val paperNotebook = candidate == Prefs.LauncherTheme.PAPER_NOTEBOOK
     private val orchard = if (candidate == Prefs.LauncherTheme.COZY_QUEST) {
         ContextCompat.getDrawable(context, R.drawable.bolt_cozy_orchard)?.apply { setBounds(0, 0, 280, 152) }
@@ -109,7 +110,7 @@ internal class ThemePreviewDrawable(context: Context, candidate: Prefs.LauncherT
     ).apply {
         val tint = when (candidate) {
             Prefs.LauncherTheme.DEFAULT, Prefs.LauncherTheme.WALLPAPER -> wallpaper?.accent ?: Color.WHITE
-            Prefs.LauncherTheme.E_INK, Prefs.LauncherTheme.PAPER_NOTEBOOK -> text
+            Prefs.LauncherTheme.E_INK, Prefs.LauncherTheme.PALM_PILOT, Prefs.LauncherTheme.PAPER_NOTEBOOK -> text
             Prefs.LauncherTheme.WII_U -> color(R.attr.boltIconTileGlyphColor)
             else -> null
         }
@@ -141,11 +142,11 @@ internal class ThemePreviewDrawable(context: Context, candidate: Prefs.LauncherT
             paint.color = paperRule
             for (y in 16..96 step 10) canvas.drawLine(8f, y.toFloat(), 272f, y.toFloat(), paint)
         }
-        fill(canvas, 10f, 14f, 270f, 49f, 9f, row, rowFill)
+        fill(canvas, 10f, 14f, 270f, 49f, if (palmPilot) 2f else 9f, row, rowFill)
         fill(canvas, 10f, 55f, 270f, 95f, selectedRadius, selected, selectionFill)
         outline(canvas, 10.5f, 55.5f, 269.5f, 94.5f, selectedRadius, selectedOutline)
-        fill(canvas, 17f, 17f, 46f, 46f, 7f, ColorUtils.setAlphaComponent(text, 20))
-        fill(canvas, 17f, 61f, 46f, 90f, 7f, ColorUtils.setAlphaComponent(selectedText, 28))
+        fill(canvas, 17f, 17f, 46f, 46f, if (palmPilot) 2f else 7f, ColorUtils.setAlphaComponent(text, 20))
+        fill(canvas, 17f, 61f, 46f, 90f, if (palmPilot) 2f else 7f, ColorUtils.setAlphaComponent(selectedText, 28))
         resultIcon?.draw(canvas)
         matchIcon?.draw(canvas)
         label(canvas, normalLabel, 54f, 37f, text)
@@ -159,8 +160,8 @@ internal class ThemePreviewDrawable(context: Context, candidate: Prefs.LauncherT
 
         paint.color = outline
         canvas.drawLine(12f, 100f, 268f, 100f, paint)
-        fill(canvas, 10f, 106f, 270f, 140f, 9f, dock, dockFill)
-        outline(canvas, 10.5f, 106.5f, 269.5f, 139.5f, 9f, outline)
+        fill(canvas, 10f, 106f, 270f, 140f, if (palmPilot) 2f else 9f, dock, dockFill)
+        outline(canvas, 10.5f, 106.5f, 269.5f, 139.5f, if (palmPilot) 2f else 9f, outline)
         search?.draw(canvas)
         val cursorLeft = 51f + label(canvas, searchLabel, 46f, 128f, text)
         fill(canvas, cursorLeft, 113f, cursorLeft + 1.5f, 131f, 0f, cursor)
