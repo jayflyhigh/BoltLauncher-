@@ -1018,7 +1018,23 @@ class AppDrawerFragment : BaseFragment() {
         binding.searchPanel.setDockAppearance(dockColor, progress)
         binding.search.updateDockCursor(thunder = progress >= 0.5f, dockColor = dockColor)
         val lightDock = androidx.core.graphics.ColorUtils.calculateLuminance(dockColor) > 0.18
-        if (eInk || cozyQuest) {
+        if (wallpaperColors != null) {
+            // Use the actual animated background, not the static theme overlay.
+            val ink = if (androidx.core.graphics.ColorUtils.calculateContrast(Color.BLACK, dockColor) >=
+                androidx.core.graphics.ColorUtils.calculateContrast(Color.WHITE, dockColor)) Color.BLACK else Color.WHITE
+            dockUsesDarkText = ink == Color.BLACK
+            binding.search.setTextColor(ink)
+            binding.search.setHintTextColor(ink)
+            binding.renameConfirm.setTextColor(ink)
+            binding.renameCancel.setTextColor(ink)
+            val tint = ColorStateList.valueOf(ink)
+            bolt.imageTintList = tint
+            binding.dockWeb.imageTintList = tint
+            binding.dockSearchDestinations.imageTintList = tint
+            binding.contactCall.imageTintList = tint
+            binding.contactMessage.imageTintList = tint
+            binding.contactWhatsapp.imageTintList = tint
+        } else if (eInk || cozyQuest) {
             if (dockUsesDarkText != lightDock) {
                 dockUsesDarkText = lightDock
                 val ink = if (lightDock) dockGraphite else dockIdleColor
@@ -1279,7 +1295,11 @@ class AppDrawerFragment : BaseFragment() {
                 else -> ""
             }
             if (text != status) text = status
-            val color = context.getColorFromAttr(
+            val color = wallpaperColors?.let {
+                val fill = if (statusIsResult) it.accent else it.row
+                if (androidx.core.graphics.ColorUtils.calculateContrast(Color.BLACK, fill) >=
+                    androidx.core.graphics.ColorUtils.calculateContrast(Color.WHITE, fill)) Color.BLACK else Color.WHITE
+            } ?: context.getColorFromAttr(
                 if (statusIsResult) R.attr.boltSelectedRowSecondaryColor else R.attr.boltHomeMenuTextColor,
             )
             if (currentTextColor != color) setTextColor(color)
