@@ -67,7 +67,7 @@ private fun Context.themeTileIcon(
     // Glyph tint stays on the vector when AppCompat clears the image's color filter.
     DrawableCompat.setTint(glyph, getColorFromAttr(R.attr.boltIconTileGlyphColor))
     // Share the frame's bounds so a resized tile also scales its glyph inset.
-    return LayerDrawable(arrayOf(tile, InsetDrawable(glyph, inset))).apply {
+    return LayerDrawable(arrayOf(tile, if (android.os.Build.VERSION.SDK_INT >= 26) InsetDrawable(glyph, inset) else InsetDrawable(glyph, (size * inset).roundToInt()))).apply {
         paddingMode = LayerDrawable.PADDING_MODE_STACK
         setLayerSize(1, 0, 0)
         setLayerGravity(1, Gravity.FILL)

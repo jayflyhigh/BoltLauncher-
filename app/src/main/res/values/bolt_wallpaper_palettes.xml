@@ -209,4 +209,214 @@
         <item name="boltSettingsCardColor">#2A2E36</item>
         <item name="boltSettingsCardBottomColor">#2A2E36</item>
     </style>
+    <style name="WallpaperPaletteOverlayInverted" parent="WallpaperPaletteOverlay">
+        <item name="android:textColorPrimary">#060400</item>
+        <item name="android:textColorSecondary">#23211D</item>
+        <item name="primaryColor">#060400</item>
+        <item name="primaryColorTrans80">#23211D</item>
+        <item name="primaryColorTrans50">#464440</item>
+        <item name="boltSelectedRowTextColor">#E8E8E8</item>
+        <item name="boltSelectedRowSecondaryColor">#CFCFCF</item>
+        <item name="boltSelectedTypoHintColor">#E8E8E8</item>
+    </style>
+    <style name="WallpaperPaletteRoseInverted" parent="WallpaperPaletteOverlayInverted">
+        <item name="boltThunderDockColor">#5D000C</item>
+        <item name="boltThunderPulseColor">#5D000C</item>
+        <item name="boltSearchCursorColor">#5D000C</item>
+        <item name="boltSelectedRowColor">#5D000C</item>
+        <item name="boltSelectedRowOutlineColor">#5D000C</item>
+        <item name="boltResultActionColor">#5D000C</item>
+        <item name="boltSearchSectionColor">#5D000C</item>
+        <item name="boltPanelOutlineColor">#CC9AA4</item>
+        <item name="boltDialogOutlineColor">#CC9AA4</item>
+        <item name="boltPopupOutlineColor">#CC9AA4</item>
+        <item name="boltSettingsCardOutlineColor">#CC9AA4</item>
+        <item name="boltResultTextColor">#23060C</item>
+        <item name="boltResultSecondaryColor">#23060C</item>
+        <item name="boltHomeMenuTextColor">#23060C</item>
+        <item name="boltDockColor">#E7D7DD</item>
+        <item name="boltSettingsSurfaceColor">#E7D7DD</item>
+        <item name="boltPanelColor">#DEC9D0</item>
+        <item name="boltDialogTopColor">#DEC9D0</item>
+        <item name="boltDialogBottomColor">#DEC9D0</item>
+        <item name="boltPopupTopColor">#DEC9D0</item>
+        <item name="boltPopupBottomColor">#DEC9D0</item>
+        <item name="boltSettingsCardColor">#DEC9D0</item>
+        <item name="boltSettingsCardBottomColor">#DEC9D0</item>
+    </style>
+    <style name="WallpaperPaletteAmberInverted" parent="WallpaperPaletteOverlayInverted">
+        <item name="boltThunderDockColor">#7F4C00</item>
+        <item name="boltThunderPulseColor">#7F4C00</item>
+        <item name="boltSearchCursorColor">#7F4C00</item>
+        <item name="boltSelectedRowColor">#7F4C00</item>
+        <item name="boltSelectedRowOutlineColor">#7F4C00</item>
+        <item name="boltResultActionColor">#7F4C00</item>
+        <item name="boltSearchSectionColor">#7F4C00</item>
+        <item name="boltPanelOutlineColor">#D5B89A</item>
+        <item name="boltDialogOutlineColor">#D5B89A</item>
+        <item name="boltPopupOutlineColor">#D5B89A</item>
+        <item name="boltSettingsCardOutlineColor">#D5B89A</item>
+        <item name="boltResultTextColor">#291A00</item>
+        <item name="boltResultSecondaryColor">#291A00</item>
+        <item name="boltHomeMenuTextColor">#291A00</item>
+        <item name="boltDockColor">#EAE2D7</item>
+        <item name="boltSettingsSurfaceColor">#EAE2D7</item>
+        <item name="boltPanelColor">#E3D8C9</item>
+        <item name="boltDialogTopColor">#E3D8C9</item>
+        <item name="boltDialogBottomColor">#E3D8C9</item>
+        <item name="boltPopupTopColor">#E3D8C9</item>
+        <item name="boltPopupBottomColor">#E3D8C9</item>
+        <item name="boltSettingsCardColor">#E3D8C9</item>
+        <item name="boltSettingsCardBottomColor">#E3D8C9</item>
+    </style>
+    <style name="WallpaperPaletteOliveInverted" parent="WallpaperPaletteOverlayInverted">
+        <item name="boltThunderDockColor">#617317</item>
+        <item name="boltThunderPulseColor">#617317</item>
+        <item name="boltSearchCursorColor">#617317</item>
+        <item name="boltSelectedRowColor">#617317</item>
+        <item name="boltSelectedRowOutlineColor">#617317</item>
+        <item name="boltResultActionColor">#617317</item>
+        <item name="boltSearchSectionColor">#617317</item>
+        <item name="boltPanelOutlineColor">#CFD7A4</item>
+        <item name="boltDialogOutlineColor">#CFD7A4</item>
+        <item name="boltPopupOutlineColor">#CFD7A4</item>
+        <item name="boltSettingsCardOutlineColor">#CFD7A4</item>
+        <item name="boltResultTextColor">#22270A</item>
+        <item name="boltResultSecondaryColor">#22270A</item>
+        <item name="boltHomeMenuTextColor">#22270A</item>
+        <item name="boltDockColor">#E5E9D9</item>
+        <item name="boltSettingsSurfaceColor">#E5E9D9</item>
+        <item name="boltPanelColor">#DADFCD</item>
+        <item name="boltDialogTopColor">#DADFCD</item>
+        <item name="boltDialogBottomColor">#DADFCD</item>
+        <item name="boltPopupTopColor">#DADFCD</item>
+        <item name="boltPopupBottomColor">#DADFCD</item>
+        <item name="boltSettingsCardColor">#DADFCD</item>
+        <item name="boltSettingsCardBottomColor">#DADFCD</item>
+    </style>
+    <style name="WallpaperPaletteGreenInverted" parent="WallpaperPaletteOverlayInverted">
+        <item name="boltThunderDockColor">#1A622A</item>
+        <item name="boltThunderPulseColor">#1A622A</item>
+        <item name="boltSearchCursorColor">#1A622A</item>
+        <item name="boltSelectedRowColor">#1A622A</item>
+        <item name="boltSelectedRowOutlineColor">#1A622A</item>
+        <item name="boltResultActionColor">#1A622A</item>
+        <item name="boltSearchSectionColor">#1A622A</item>
+        <item name="boltPanelOutlineColor">#A2C3A9</item>
+        <item name="boltDialogOutlineColor">#A2C3A9</item>
+        <item name="boltPopupOutlineColor">#A2C3A9</item>
+        <item name="boltSettingsCardOutlineColor">#A2C3A9</item>
+        <item name="boltResultTextColor">#0B1F0F</item>
+        <item name="boltResultSecondaryColor">#0B1F0F</item>
+        <item name="boltHomeMenuTextColor">#0B1F0F</item>
+        <item name="boltDockColor">#D9E6DC</item>
+        <item name="boltSettingsSurfaceColor">#D9E6DC</item>
+        <item name="boltPanelColor">#CDDDD1</item>
+        <item name="boltDialogTopColor">#CDDDD1</item>
+        <item name="boltDialogBottomColor">#CDDDD1</item>
+        <item name="boltPopupTopColor">#CDDDD1</item>
+        <item name="boltPopupBottomColor">#CDDDD1</item>
+        <item name="boltSettingsCardColor">#CDDDD1</item>
+        <item name="boltSettingsCardBottomColor">#CDDDD1</item>
+    </style>
+    <style name="WallpaperPaletteTealInverted" parent="WallpaperPaletteOverlayInverted">
+        <item name="boltThunderDockColor">#1C6C65</item>
+        <item name="boltThunderPulseColor">#1C6C65</item>
+        <item name="boltSearchCursorColor">#1C6C65</item>
+        <item name="boltSelectedRowColor">#1C6C65</item>
+        <item name="boltSelectedRowOutlineColor">#1C6C65</item>
+        <item name="boltResultActionColor">#1C6C65</item>
+        <item name="boltSearchSectionColor">#1C6C65</item>
+        <item name="boltPanelOutlineColor">#9EC9CA</item>
+        <item name="boltDialogOutlineColor">#9EC9CA</item>
+        <item name="boltPopupOutlineColor">#9EC9CA</item>
+        <item name="boltSettingsCardOutlineColor">#9EC9CA</item>
+        <item name="boltResultTextColor">#0C2422</item>
+        <item name="boltResultSecondaryColor">#0C2422</item>
+        <item name="boltHomeMenuTextColor">#0C2422</item>
+        <item name="boltDockColor">#D6E6E8</item>
+        <item name="boltSettingsSurfaceColor">#D6E6E8</item>
+        <item name="boltPanelColor">#C8DBDF</item>
+        <item name="boltDialogTopColor">#C8DBDF</item>
+        <item name="boltDialogBottomColor">#C8DBDF</item>
+        <item name="boltPopupTopColor">#C8DBDF</item>
+        <item name="boltPopupBottomColor">#C8DBDF</item>
+        <item name="boltSettingsCardColor">#C8DBDF</item>
+        <item name="boltSettingsCardBottomColor">#C8DBDF</item>
+    </style>
+    <style name="WallpaperPaletteBlueInverted" parent="WallpaperPaletteOverlayInverted">
+        <item name="boltThunderDockColor">#00265B</item>
+        <item name="boltThunderPulseColor">#00265B</item>
+        <item name="boltSearchCursorColor">#00265B</item>
+        <item name="boltSelectedRowColor">#00265B</item>
+        <item name="boltSelectedRowOutlineColor">#00265B</item>
+        <item name="boltResultActionColor">#00265B</item>
+        <item name="boltSearchSectionColor">#00265B</item>
+        <item name="boltPanelOutlineColor">#8FA5C2</item>
+        <item name="boltDialogOutlineColor">#8FA5C2</item>
+        <item name="boltPopupOutlineColor">#8FA5C2</item>
+        <item name="boltSettingsCardOutlineColor">#8FA5C2</item>
+        <item name="boltResultTextColor">#020E1F</item>
+        <item name="boltResultSecondaryColor">#020E1F</item>
+        <item name="boltHomeMenuTextColor">#020E1F</item>
+        <item name="boltDockColor">#CDD7E6</item>
+        <item name="boltSettingsSurfaceColor">#CDD7E6</item>
+        <item name="boltPanelColor">#BECBDD</item>
+        <item name="boltDialogTopColor">#BECBDD</item>
+        <item name="boltDialogBottomColor">#BECBDD</item>
+        <item name="boltPopupTopColor">#BECBDD</item>
+        <item name="boltPopupBottomColor">#BECBDD</item>
+        <item name="boltSettingsCardColor">#BECBDD</item>
+        <item name="boltSettingsCardBottomColor">#BECBDD</item>
+    </style>
+    <style name="WallpaperPaletteVioletInverted" parent="WallpaperPaletteOverlayInverted">
+        <item name="boltThunderDockColor">#14004C</item>
+        <item name="boltThunderPulseColor">#14004C</item>
+        <item name="boltSearchCursorColor">#14004C</item>
+        <item name="boltSelectedRowColor">#14004C</item>
+        <item name="boltSelectedRowOutlineColor">#14004C</item>
+        <item name="boltResultActionColor">#14004C</item>
+        <item name="boltSearchSectionColor">#14004C</item>
+        <item name="boltPanelOutlineColor">#A192B9</item>
+        <item name="boltDialogOutlineColor">#A192B9</item>
+        <item name="boltPopupOutlineColor">#A192B9</item>
+        <item name="boltSettingsCardOutlineColor">#A192B9</item>
+        <item name="boltResultTextColor">#0B021B</item>
+        <item name="boltResultSecondaryColor">#0B021B</item>
+        <item name="boltHomeMenuTextColor">#0B021B</item>
+        <item name="boltDockColor">#D4CDE2</item>
+        <item name="boltSettingsSurfaceColor">#D4CDE2</item>
+        <item name="boltPanelColor">#CAC0D9</item>
+        <item name="boltDialogTopColor">#CAC0D9</item>
+        <item name="boltDialogBottomColor">#CAC0D9</item>
+        <item name="boltPopupTopColor">#CAC0D9</item>
+        <item name="boltPopupBottomColor">#CAC0D9</item>
+        <item name="boltSettingsCardColor">#CAC0D9</item>
+        <item name="boltSettingsCardBottomColor">#CAC0D9</item>
+    </style>
+    <style name="WallpaperPaletteSlateInverted" parent="WallpaperPaletteOverlayInverted">
+        <item name="boltThunderDockColor">#20252C</item>
+        <item name="boltThunderPulseColor">#20252C</item>
+        <item name="boltSearchCursorColor">#20252C</item>
+        <item name="boltSelectedRowColor">#20252C</item>
+        <item name="boltSelectedRowOutlineColor">#20252C</item>
+        <item name="boltResultActionColor">#20252C</item>
+        <item name="boltSearchSectionColor">#20252C</item>
+        <item name="boltPanelOutlineColor">#A0A5AF</item>
+        <item name="boltDialogOutlineColor">#A0A5AF</item>
+        <item name="boltPopupOutlineColor">#A0A5AF</item>
+        <item name="boltSettingsCardOutlineColor">#A0A5AF</item>
+        <item name="boltResultTextColor">#0A0D11</item>
+        <item name="boltResultSecondaryColor">#0A0D11</item>
+        <item name="boltHomeMenuTextColor">#0A0D11</item>
+        <item name="boltDockColor">#D6D9DF</item>
+        <item name="boltSettingsSurfaceColor">#D6D9DF</item>
+        <item name="boltPanelColor">#C9CDD5</item>
+        <item name="boltDialogTopColor">#C9CDD5</item>
+        <item name="boltDialogBottomColor">#C9CDD5</item>
+        <item name="boltPopupTopColor">#C9CDD5</item>
+        <item name="boltPopupBottomColor">#C9CDD5</item>
+        <item name="boltSettingsCardColor">#C9CDD5</item>
+        <item name="boltSettingsCardBottomColor">#C9CDD5</item>
+    </style>
 </resources>

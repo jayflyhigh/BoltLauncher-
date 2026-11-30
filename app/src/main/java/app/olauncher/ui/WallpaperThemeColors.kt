@@ -14,6 +14,7 @@ import androidx.appcompat.app.AlertDialog
 internal class WallpaperThemeColors(
     sample: WallpaperPalette.Sample,
     private val supporting: Int? = null,
+    private val invertBrightness: Boolean = false,
 ) {
     private val hsl = FloatArray(3).also { ColorUtils.colorToHSL(sample.base, it) }
 
@@ -29,11 +30,11 @@ internal class WallpaperThemeColors(
         lightness
     }
 
-    val panel = tone(rowLightness - 0.075f)
-    val panelEnd = supporting?.let { ColorUtils.blendARGB(panel, darkTone(it, 0.24f), 0.55f) }
-    val dock = supporting?.let { darkTone(it, 0.18f) } ?: tone(rowLightness - 0.03f)
-    val row = tone(rowLightness)
-    val accent = FloatArray(3).let {
+    private val originalPanel = tone(rowLightness - 0.075f)
+    private val originalRow = tone(rowLightness)
+    private val originalDock = supporting?.let { darkTone(it, 0.18f) } ?: tone(rowLightness - 0.03f)
+    private val originalPanelEnd = supporting?.let { ColorUtils.blendARGB(originalPanel, darkTone(it, 0.24f), 0.55f) }
+    private val originalAccent = FloatArray(3).let {
         ColorUtils.colorToHSL(sample.accent, it)
         it[1] = it[1].coerceAtMost(chromaLimit(sample.accent, 1f))
         it[2] = it[2].coerceIn(0.66f, 0.88f)
@@ -45,9 +46,18 @@ internal class WallpaperThemeColors(
         color
     }
 
-    val outline = supporting?.let { ColorUtils.blendARGB(panel, accent, 0.52f) }
-        ?: ColorUtils.blendARGB(panel, Color.WHITE, 0.34f)
 
+    // Exchange the actual light accent and dark surface colors, rather than
+    // generating unrelated lighter or darker versions of each swatch.
+    val panel = if (invertBrightness) originalAccent else originalPanel
+    val accent = if (invertBrightness) originalPanel else originalAccent
+    val row = if (invertBrightness) ColorUtils.blendARGB(originalAccent, originalRow, 0.10f) else originalRow
+    val dock = if (invertBrightness) ColorUtils.blendARGB(originalAccent, originalDock, 0.05f) else originalDock
+    val panelEnd = originalPanelEnd?.let {
+        if (invertBrightness) ColorUtils.blendARGB(originalAccent, it, 0.08f) else it
+    }
+    val outline = supporting?.let { ColorUtils.blendARGB(panel, accent, 0.52f) }
+        ?: ColorUtils.blendARGB(panel, if (invertBrightness) Color.BLACK else Color.WHITE, 0.34f)
 
     private val previewColors by lazy {
         listOf(panel, panelEnd ?: panel, dock, row, accent).map { color ->
@@ -98,10 +108,10 @@ internal class WallpaperThemeColors(
 
         fun forTheme(prefs: Prefs, theme: Prefs.LauncherTheme): WallpaperThemeColors? = when (theme) {
             Prefs.LauncherTheme.DEFAULT -> prefs.generatedWallpaperTheme?.let {
-                WallpaperThemeColors(it.sample, it.supporting)
+                WallpaperThemeColors(it.sample, it.supporting, it.invertBrightness)
             } ?: prefs.wallpaperSample?.let { WallpaperThemeColors(it) }
             Prefs.LauncherTheme.WALLPAPER -> prefs.generatedWallpaperTheme?.let {
-                WallpaperThemeColors(it.sample, it.supporting)
+                WallpaperThemeColors(it.sample, it.supporting, it.invertBrightness)
             }
             else -> null
         }

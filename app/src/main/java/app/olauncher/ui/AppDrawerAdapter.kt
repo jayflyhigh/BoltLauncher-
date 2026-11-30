@@ -473,7 +473,14 @@ class AppDrawerAdapter(
 
         private val selectedText = binding.root.context.getColorFromAttr(R.attr.boltSelectedRowTextColor)
         private val normalText = binding.root.context.getColorFromAttr(R.attr.boltResultTextColor)
-        private val thunderMatchText = binding.root.context.getColorFromAttr(R.attr.boltThunderMatchTextColor)
+        private val thunderMatchText = wallpaperColors?.let { colors ->
+            // Matching letters are drawn on the result row, not the Thunder dock.
+            val contrast = androidx.core.graphics.ColorUtils.calculateContrast(colors.accent, colors.row)
+            if (contrast >= 4.5) colors.accent
+            else if (androidx.core.graphics.ColorUtils.calculateContrast(android.graphics.Color.BLACK, colors.row) >=
+                androidx.core.graphics.ColorUtils.calculateContrast(android.graphics.Color.WHITE, colors.row))
+                android.graphics.Color.BLACK else android.graphics.Color.WHITE
+        } ?: binding.root.context.getColorFromAttr(R.attr.boltThunderMatchTextColor)
         private var iconJob: Job? = null
 
         init {

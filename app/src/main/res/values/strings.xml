@@ -189,11 +189,11 @@
     <string name="bolt_uninstall_unavailable" translatable="false">Uninstall is unavailable for this app</string>
     <string name="bolt_new_app_name" translatable="false">New app name</string>
     <string name="bolt_calculator_result" translatable="false">= %1$s</string>
-    <string name="bolt_calculator_open">Open calculator</string>
-    <string name="bolt_calculator_close">Close calculator</string>
-    <string name="bolt_calculator_clear">Clear calculation</string>
-    <string name="bolt_calculator_delete">Delete last character</string>
-    <string name="bolt_thunder_next_letter">Type %1$s</string>
-    <string name="bolt_calculator_parentheses">Parentheses</string>
-    <string name="bolt_calculator_percent">Percent</string>
+    <string name="bolt_calculator_open" translatable="false">Open calculator</string>
+    <string name="bolt_calculator_close" translatable="false">Close calculator</string>
+    <string name="bolt_calculator_clear" translatable="false">Clear calculation</string>
+    <string name="bolt_calculator_delete" translatable="false">Delete last character</string>
+    <string name="bolt_thunder_next_letter" translatable="false">Type %1$s</string>
+    <string name="bolt_calculator_parentheses" translatable="false">Parentheses</string>
+    <string name="bolt_calculator_percent" translatable="false">Percent</string>
 </resources>

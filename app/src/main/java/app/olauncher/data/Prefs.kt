@@ -255,6 +255,7 @@ class Prefs(context: Context) {
             WallpaperPalette.GeneratedTheme(
                 WallpaperPalette.Sample(base, accent),
                 prefs.getInt("WALLPAPER_THEME_SUPPORTING", accent),
+                prefs.getBoolean("WALLPAPER_THEME_INVERT_BRIGHTNESS", false),
             )
         }
 
@@ -277,6 +278,7 @@ class Prefs(context: Context) {
             putInt("WALLPAPER_THEME_BASE", theme.sample.base)
             putInt("WALLPAPER_THEME_ACCENT", theme.sample.accent)
             putInt("WALLPAPER_THEME_SUPPORTING", theme.supporting)
+            putBoolean("WALLPAPER_THEME_INVERT_BRIGHTNESS", theme.invertBrightness)
             // A generated palette is an override of Default, never a separate theme.
             remove("WALLPAPER_PALETTE")
             remove("WALLPAPER_COLOR")
@@ -308,6 +310,7 @@ class Prefs(context: Context) {
             remove("WALLPAPER_THEME_BASE")
             remove("WALLPAPER_THEME_ACCENT")
             remove("WALLPAPER_THEME_SUPPORTING")
+            remove("WALLPAPER_THEME_INVERT_BRIGHTNESS")
             putString("LAUNCHER_THEME", LauncherTheme.DEFAULT.key)
         }
     }
@@ -315,9 +318,9 @@ class Prefs(context: Context) {
     @StyleRes
     internal fun overlayFor(theme: LauncherTheme): Int = when (theme) {
         LauncherTheme.DEFAULT -> generatedWallpaperTheme?.let {
-            WallpaperPalette.forColor(it.sample.base).overlay
+            it.overlay
         } ?: wallpaperPalette?.overlay ?: 0
-        LauncherTheme.WALLPAPER -> generatedWallpaperTheme?.let { WallpaperPalette.forColor(it.sample.base).overlay } ?: 0
+        LauncherTheme.WALLPAPER -> generatedWallpaperTheme?.let { it.overlay } ?: 0
         else -> theme.overlay
     }
 
@@ -340,10 +343,12 @@ class Prefs(context: Context) {
                 remove("WALLPAPER_THEME_BASE")
                 remove("WALLPAPER_THEME_ACCENT")
                 remove("WALLPAPER_THEME_SUPPORTING")
+                remove("WALLPAPER_THEME_INVERT_BRIGHTNESS")
             } else {
                 remove("WALLPAPER_THEME_BASE")
                 remove("WALLPAPER_THEME_ACCENT")
                 remove("WALLPAPER_THEME_SUPPORTING")
+                remove("WALLPAPER_THEME_INVERT_BRIGHTNESS")
                 putInt("WALLPAPER_COLOR", sample.base)
                 putInt("WALLPAPER_ACCENT", sample.accent)
                 putBoolean("WALLPAPER_FOLLOWS_HOME", followHome)
