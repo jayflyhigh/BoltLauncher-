@@ -51,13 +51,13 @@
             <androidx.appcompat.widget.AppCompatButton
                 android:id="@+id/launcherTheme"
                 style="@style/BoltHomeMenuRow"
-                android:drawableStart="@drawable/bolt_frosted_glass_icon"
+                android:drawableStart="@drawable/bolt_theme_palette_icon"
                 android:text="@string/bolt_theme" />
 
             <androidx.appcompat.widget.AppCompatButton
                 android:id="@+id/transparency"
                 style="@style/BoltHomeMenuRow"
-                android:drawableStart="@drawable/bolt_frosted_glass_icon"
+                android:drawableStart="@drawable/bolt_transparency_layers_icon"
                 android:text="@string/bolt_transparency" />
 
             <androidx.appcompat.widget.AppCompatButton

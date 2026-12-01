@@ -1936,6 +1936,7 @@ class AppDrawerFragment : BaseFragment() {
             menu.launcherSettings.setCompoundDrawablesRelativeWithIntrinsicBounds(R.drawable.bolt_cozy_settings, 0, 0, 0)
             menu.systemSettings.setCompoundDrawablesRelativeWithIntrinsicBounds(R.drawable.bolt_cozy_phone, 0, 0, 0)
             menu.launcherTheme.setCompoundDrawablesRelativeWithIntrinsicBounds(R.drawable.bolt_cozy_themes, 0, 0, 0)
+            tintCompoundDrawables(menu.transparency, ColorStateList.valueOf(menu.root.context.getColorFromAttr(R.attr.boltHomeMenuTextColor)))
             menu.setWallpaper.setCompoundDrawablesRelativeWithIntrinsicBounds(R.drawable.bolt_cozy_wallpaper, 0, 0, 0)
             menu.powerMenu.setCompoundDrawablesRelativeWithIntrinsicBounds(R.drawable.bolt_cozy_power, 0, 0, 0)
         } else if (liquidGlass) {
@@ -1951,6 +1952,7 @@ class AppDrawerFragment : BaseFragment() {
             menu.launcherTheme.setCompoundDrawablesRelativeWithIntrinsicBounds(
                 R.drawable.liquid_glass_theme, 0, R.drawable.liquid_glass_chevron, 0,
             )
+            tintCompoundDrawables(menu.transparency, ColorStateList.valueOf(menu.root.context.getColorFromAttr(R.attr.boltHomeMenuTextColor)))
             menu.setWallpaper.setCompoundDrawablesRelativeWithIntrinsicBounds(
                 R.drawable.bolt_set_wallpaper_icon, 0, R.drawable.liquid_glass_chevron, 0,
             )
@@ -1965,18 +1967,16 @@ class AppDrawerFragment : BaseFragment() {
             menu.launcherSettings.setXpIcon(R.drawable.xp_settings)
             menu.systemSettings.setXpIcon(R.drawable.xp_computer)
             menu.launcherTheme.setXpIcon(R.drawable.xp_theme)
+            menu.transparency.setXpIcon(R.drawable.bolt_transparency_layers_icon)
+            tintCompoundDrawables(menu.transparency, ColorStateList.valueOf(menu.root.context.getColorFromAttr(R.attr.boltHomeMenuTextColor)))
             menu.setWallpaper.setXpIcon(R.drawable.xp_wallpaper)
             menu.powerMenu.setXpIcon(R.drawable.xp_power)
         } else if (usesThemeTileIcons) {
             menu.appearance.setThemeTileIcon(R.drawable.bolt_frosted_glass_icon)
             menu.launcherSettings.setThemeTileIcon(R.drawable.dock_settings)
             menu.systemSettings.setThemeTileIcon(R.drawable.bolt_system_settings_icon)
-            if (prefs.launcherTheme == Prefs.LauncherTheme.BLOCKBUSTER) {
-                menu.launcherTheme.setThemeTileIcon(R.drawable.bolt_blockbuster_palette)
-                menu.transparency.setThemeTileIcon(R.drawable.bolt_blockbuster_opacity)
-            } else {
-                menu.launcherTheme.setThemeTileIcon(R.drawable.bolt_frosted_glass_icon)
-            }
+            menu.launcherTheme.setThemeTileIcon(R.drawable.bolt_theme_palette_icon)
+            menu.transparency.setThemeTileIcon(R.drawable.bolt_transparency_layers_icon)
             menu.setWallpaper.setThemeTileIcon(R.drawable.bolt_set_wallpaper_icon)
             menu.scanWallpaper.setThemeTileIcon(R.drawable.bolt_scan_wallpaper_icon)
             menu.powerMenu.setThemeTileIcon(R.drawable.bolt_power_menu_icon)
