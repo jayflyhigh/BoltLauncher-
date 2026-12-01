@@ -21,7 +21,7 @@ import app.olauncher.data.Prefs
 import kotlin.math.roundToInt
 
 /** A search preview rendered with the candidate theme's surfaces, text and launcher icons. */
-internal class ThemePreviewDrawable(context: Context, candidate: Prefs.LauncherTheme) : Drawable() {
+internal class ThemePreviewDrawable(context: Context, private val candidate: Prefs.LauncherTheme) : Drawable() {
     var transparency: Int = 0
         set(value) { field = value.coerceIn(0, 100); invalidateSelf() }
     var showBackdrop = true
