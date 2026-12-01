@@ -1971,7 +1971,12 @@ class AppDrawerFragment : BaseFragment() {
             menu.appearance.setThemeTileIcon(R.drawable.bolt_frosted_glass_icon)
             menu.launcherSettings.setThemeTileIcon(R.drawable.dock_settings)
             menu.systemSettings.setThemeTileIcon(R.drawable.bolt_system_settings_icon)
-            menu.launcherTheme.setThemeTileIcon(R.drawable.bolt_frosted_glass_icon)
+            if (prefs.launcherTheme == Prefs.LauncherTheme.BLOCKBUSTER) {
+                menu.launcherTheme.setThemeTileIcon(R.drawable.bolt_blockbuster_palette)
+                menu.transparency.setThemeTileIcon(R.drawable.bolt_blockbuster_opacity)
+            } else {
+                menu.launcherTheme.setThemeTileIcon(R.drawable.bolt_frosted_glass_icon)
+            }
             menu.setWallpaper.setThemeTileIcon(R.drawable.bolt_set_wallpaper_icon)
             menu.scanWallpaper.setThemeTileIcon(R.drawable.bolt_scan_wallpaper_icon)
             menu.powerMenu.setThemeTileIcon(R.drawable.bolt_power_menu_icon)

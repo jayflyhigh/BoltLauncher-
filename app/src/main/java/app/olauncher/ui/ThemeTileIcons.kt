@@ -185,12 +185,10 @@ internal class BlockbusterIconDrawable(context: Context, icon: Int, private val 
         canvas.scale(bounds.width() / 32f, bounds.height() / 32f)
         paint.style = android.graphics.Paint.Style.FILL
         // A blue VHS rental case with a thin yellow edge, no tiny interior decoration.
-        if (name != "dock_web") {
-            paint.color = yellow
-            canvas.drawRoundRect(1f, 1f, 31f, 31f, 4f, 4f, paint)
-            paint.color = blue
-            canvas.drawRoundRect(2.5f, 2.5f, 29.5f, 29.5f, 3f, 3f, paint)
-        }
+        paint.color = yellow
+        canvas.drawRoundRect(1f, 1f, 31f, 31f, 4f, 4f, paint)
+        paint.color = blue
+        canvas.drawRoundRect(2.5f, 2.5f, 29.5f, 29.5f, 3f, 3f, paint)
         paint.color = yellow
         when {
             name.contains("lightning") || name.contains("thunder") -> {
@@ -220,20 +218,13 @@ internal class BlockbusterIconDrawable(context: Context, icon: Int, private val 
                 canvas.drawCircle(17.5f, 16.5f, 4.5f, paint)
             }
             name == "dock_web" -> {
-                // Large retro television screen with a simple globe.
-                paint.strokeWidth = 2f
-                paint.strokeCap = android.graphics.Paint.Cap.ROUND
-                canvas.drawLine(10f, 2f, 16f, 7f, paint)
-                canvas.drawLine(22f, 2f, 16f, 7f, paint)
-                canvas.drawRoundRect(2f, 7f, 30f, 28f, 5f, 5f, paint)
-                paint.color = blue
-                canvas.drawRoundRect(4.5f, 9.5f, 27.5f, 25.5f, 3f, 3f, paint)
-                paint.color = white
+                // Same VHS case as the other icons, with one bold globe.
+                paint.color = yellow
                 paint.style = android.graphics.Paint.Style.STROKE
-                paint.strokeWidth = 1.8f
-                canvas.drawCircle(16f, 17.5f, 6f, paint)
-                canvas.drawOval(13f, 11.5f, 19f, 23.5f, paint)
-                canvas.drawLine(10f, 17.5f, 22f, 17.5f, paint)
+                paint.strokeWidth = 2.2f
+                canvas.drawCircle(16f, 16f, 10f, paint)
+                canvas.drawOval(11f, 6f, 21f, 26f, paint)
+                canvas.drawLine(6f, 16f, 26f, 16f, paint)
                 paint.style = android.graphics.Paint.Style.FILL
             }
             else -> {
