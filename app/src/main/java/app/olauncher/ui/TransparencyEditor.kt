@@ -24,17 +24,22 @@ internal class TransparencyEditor(context: Context, private val prefs: Prefs) : 
     private val density = resources.displayMetrics.density
     private fun dp(value: Int) = (value * density + 0.5f).toInt()
     private val wallpaperManager = WallpaperManager.getInstance(context)
-    private val wallpaper: Drawable? = runCatching {
+    // Android may deny wallpaper reads even on older versions; never request broad storage access.
+    @android.annotation.SuppressLint("MissingPermission")
+    private fun readWallpaper(): Drawable? = runCatching {
         @Suppress("DEPRECATION")
         wallpaperManager.drawable
     }.getOrNull()
+    private val wallpaper = readWallpaper()
     private val cached: Bitmap? = if (wallpaper == null) runCatching {
         val id = wallpaperManager.getWallpaperId(WallpaperManager.FLAG_SYSTEM)
         BitmapFactory.decodeFile(File(context.cacheDir, "transparency-wallpaper-$id.jpg").path)
     }.getOrNull() else null
-    private val fallback = runCatching {
-        wallpaperManager.getWallpaperColors(WallpaperManager.FLAG_SYSTEM)?.primaryColor?.toArgb()
-    }.getOrNull() ?: Color.DKGRAY
+    private val fallback = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O_MR1) {
+        runCatching {
+            wallpaperManager.getWallpaperColors(WallpaperManager.FLAG_SYSTEM)?.primaryColor?.toArgb()
+        }.getOrNull() ?: Color.DKGRAY
+    } else Color.DKGRAY
     private val home = PhonePreview(false)
     private val search = PhonePreview(true)
     private val amount = TextView(context)
