@@ -181,6 +181,9 @@ class AppDrawerFragment : BaseFragment() {
     private var pendingFourRun: BoltFour.State? = null
     private var pendingThunderRun: ThunderBlocks.State? = null
     private var expanded = false
+    private var transparencyEditor: TransparencyEditor? = null
+    private var transparencyPreviewTop = 0
+    private var transparencyPreviewBottom = 0
     private var thunderMode = false
     private var moveMode = false
     private var rewritingSearchText = false
@@ -349,9 +352,9 @@ class AppDrawerFragment : BaseFragment() {
             val safe = insets.getInsetsIgnoringVisibility(
                 androidx.core.view.WindowInsetsCompat.Type.statusBars() or
                     androidx.core.view.WindowInsetsCompat.Type.displayCutout())
-            view.setPadding(initialLeft + maxOf(bars.left, safe.left), initialTop + safe.top,
+            view.setPadding(initialLeft + maxOf(bars.left, safe.left), initialTop + maxOf(safe.top, transparencyPreviewTop),
                 initialRight + maxOf(bars.right, safe.right),
-                initialBottom + maxOf(bars.bottom, keyboard.bottom))
+                initialBottom + maxOf(bars.bottom, keyboard.bottom, transparencyPreviewBottom))
             insets
         }
         // Layout uses the final IME inset. Translation keeps the dock aligned to
@@ -2407,29 +2410,64 @@ class AppDrawerFragment : BaseFragment() {
     }
 
     private fun showTransparencyEditor() {
+        if (transparencyEditor != null) return
         val activity = requireActivity()
         val host = activity.findViewById<ViewGroup>(android.R.id.content)
         val launcher = binding.root
+        val wasExpanded = expanded
+        val oldQuery = binding.search.text.toString()
         val editor = TransparencyEditor(activity, prefs)
+        transparencyEditor = editor
         val back = object : androidx.activity.OnBackPressedCallback(true) {
             override fun handleOnBackPressed() { editor.cancel() }
+        }
+        editor.onPreviewChanged = { showResults, percent ->
+            if (_binding != null) {
+                binding.searchPanel.setTransparencyPreview(percent)
+                if (expanded != showResults) {
+                    expanded = showResults
+                    updateSearchVisibility()
+                }
+                val query = if (showResults) "s" else ""
+                if (binding.search.text.toString() != query) binding.search.setText(query)
+                binding.search.clearFocus()
+                binding.search.hideKeyboard()
+                cancelAutoLaunch()
+            }
+        }
+        editor.onPreviewInsets = { top, bottom ->
+            if (transparencyPreviewTop != top || transparencyPreviewBottom != bottom) {
+                transparencyPreviewTop = top
+                transparencyPreviewBottom = bottom
+                androidx.core.view.ViewCompat.requestApplyInsets(launcher)
+            }
         }
         editor.onFinish = { apply ->
             back.remove()
             host.removeView(editor)
-            launcher.visibility = View.VISIBLE
-            if (apply && prefs.themeTransparency != editor.transparency) {
-                prefs.themeTransparency = editor.transparency
-                activity.recreate()
+            transparencyEditor = null
+            transparencyPreviewTop = 0
+            transparencyPreviewBottom = 0
+            if (_binding != null) {
+                binding.searchPanel.setTransparencyPreview(if (apply) editor.transparency else prefs.themeTransparency)
+                expanded = wasExpanded
+                updateSearchVisibility()
+                binding.search.setText(oldQuery)
+                binding.search.clearFocus()
+                androidx.core.view.ViewCompat.requestApplyInsets(launcher)
+                if (apply) prefs.themeTransparency = editor.transparency
             }
         }
+        cancelAutoLaunch()
         binding.search.hideKeyboard()
-        launcher.visibility = View.INVISIBLE
+        binding.search.clearFocus()
+        if (thunderMode) setThunderMode(false, animate = false)
         host.addView(editor, ViewGroup.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT,
         ))
         activity.onBackPressedDispatcher.addCallback(viewLifecycleOwner, back)
         editor.requestFocus()
+        editor.updatePreview()
     }
 
     private fun showThemePicker() {
@@ -2785,6 +2823,7 @@ class AppDrawerFragment : BaseFragment() {
     }
 
     override fun onStop() {
+        transparencyEditor?.cancel()
         cancelAutoLaunch()
         stopLoadingContacts()
         if (isHomePage) resetHomeSearchUnlessReturningFromApp() else binding.search.hideKeyboard()
@@ -2803,6 +2842,7 @@ class AppDrawerFragment : BaseFragment() {
     }
 
     override fun onDestroyView() {
+        transparencyEditor?.cancel()
         wallpaperScan?.cancel()
         stopWatchingWallpaper()
         val cropDialog = wallpaperCropDialog

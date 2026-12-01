@@ -26,6 +26,13 @@ internal class TransparencyEditor(context: Context, private val prefs: Prefs) : 
     var onFinish: ((Boolean) -> Unit)? = null
     private var expanded = false
     private var bottomInset = 0
+    var onPreviewChanged: ((Boolean, Int) -> Unit)? = null
+    var onPreviewInsets: ((Int, Int) -> Unit)? = null
+    private var controlsBottom = 0
+    private fun keyboardHeight(): Int = if (expanded) minOf(((height - bottomInset).coerceAtLeast(0) * 0.32f).toInt(), dp(280)) else 0
+    private fun dispatchPreviewInsets() {
+        onPreviewInsets?.invoke(controlsBottom + dp(8), bottomInset + keyboardHeight())
+    }
     private val preview = ScreenPreview()
     private val amount = TextView(context)
     private val slider = SeekBar(context)
@@ -70,21 +77,29 @@ internal class TransparencyEditor(context: Context, private val prefs: Prefs) : 
                 addView(action(R.string.bolt_transparency_apply) { finish(true) }, LinearLayout.LayoutParams(0, dp(44), 1f))
             })
         }
+        controls.addOnLayoutChangeListener { _, _, _, _, bottom, _, _, _, _ ->
+            controlsBottom = bottom
+            dispatchPreviewInsets()
+        }
         val controlParams = LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT, Gravity.TOP).apply {
             setMargins(dp(12), dp(12), dp(12), 0)
         }
         addView(controls, controlParams)
         ViewCompat.setOnApplyWindowInsetsListener(this) { _, insets ->
-            val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
+            val bars = insets.getInsetsIgnoringVisibility(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
             controlParams.topMargin = bars.top + dp(12)
             controlParams.leftMargin = bars.left + dp(12)
             controlParams.rightMargin = bars.right + dp(12)
             controls.layoutParams = controlParams
             bottomInset = bars.bottom
+            dispatchPreviewInsets()
             preview.invalidate()
             insets
         }
-        ViewCompat.requestApplyInsets(this)
+        post {
+            ViewCompat.requestApplyInsets(this)
+            ViewCompat.getRootWindowInsets(this)?.let { ViewCompat.dispatchApplyWindowInsets(this, it) }
+        }
         slider.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
             override fun onProgressChanged(seekBar: SeekBar?, progress: Int, fromUser: Boolean) {
                 transparency = progress
@@ -114,15 +129,18 @@ internal class TransparencyEditor(context: Context, private val prefs: Prefs) : 
         onFinish = null
         callback?.invoke(apply)
     }
+    fun updatePreview() = refresh()
+
     private fun refresh() {
         amount.text = context.getString(R.string.bolt_transparency_percent, transparency)
         home.backgroundTintList = ColorStateList.valueOf(if (!expanded) 0xFF76602C.toInt() else 0xFF383B40.toInt())
         search.backgroundTintList = ColorStateList.valueOf(if (expanded) 0xFF76602C.toInt() else 0xFF383B40.toInt())
         preview.invalidate()
+        onPreviewChanged?.invoke(expanded, transparency)
+        dispatchPreviewInsets()
     }
 
     private inner class ScreenPreview : View(context) {
-        private val panel = ThemePreviewDrawable(context, prefs.launcherTheme).apply { showBackdrop = false }
         private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
         private val keys = listOf("QWERTYUIOP", "ASDFGHJKL", "ZXCVBNM")
         override fun onDraw(canvas: Canvas) {
@@ -130,17 +148,7 @@ internal class TransparencyEditor(context: Context, private val prefs: Prefs) : 
             // Never paint a backdrop here: transparent pixels reveal the actual system wallpaper.
             val w = width.toFloat()
             val h = (height - bottomInset).coerceAtLeast(0).toFloat()
-            val keyboardHeight = if (expanded) minOf(h * 0.32f, dp(280).toFloat()) else 0f
-            val bottom = h - keyboardHeight - dp(8)
-            val panelWidth = (w - dp(24)).coerceAtLeast(1f)
-            val panelHeight = panelWidth * 152f / 280f
-            val panelTop = bottom - panelHeight
-            panel.transparency = transparency
-            panel.setBounds(dp(12), panelTop.toInt(), (w-dp(12)).toInt(), bottom.toInt())
-            val clip = canvas.save()
-            if (!expanded) canvas.clipRect(0f, panelTop + panelHeight * 100f / 152f, w, bottom)
-            panel.draw(canvas)
-            canvas.restoreToCount(clip)
+            val keyboardHeight = keyboardHeight().toFloat()
             if (!expanded) return
             paint.color = 0xFF202124.toInt()
             canvas.drawRect(0f, h-keyboardHeight, w, height.toFloat(), paint)

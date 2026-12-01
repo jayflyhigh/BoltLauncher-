@@ -27,7 +27,12 @@ class SearchPanelLayout(context: Context, attrs: AttributeSet?) : FrameLayout(co
     private lateinit var dock: View
 
     private val themePrefs = app.olauncher.data.Prefs(context)
-    private val surfaceOpacity = (255 * (100 - themePrefs.themeTransparency) / 100)
+    private var surfaceOpacity = (255 * (100 - themePrefs.themeTransparency) / 100)
+
+    fun setTransparencyPreview(percent: Int) {
+        surfaceOpacity = 255 * (100 - percent.coerceIn(0, 100)) / 100
+        invalidate()
+    }
     private val wallpaperColors = WallpaperThemeColors.from(context)
     private val surface = wallpaperColors?.panel ?: context.getColorFromAttr(R.attr.boltPanelColor)
     private val surfaceEnd = wallpaperColors?.panelEnd ?: context.getColorFromAttr(R.attr.boltPanelEndColor)
