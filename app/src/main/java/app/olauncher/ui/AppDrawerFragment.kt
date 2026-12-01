@@ -442,7 +442,7 @@ class AppDrawerFragment : BaseFragment() {
     }
 
     private fun ImageView.fitDockIcon(defaultIcon: Int) {
-        if (prefs.launcherTheme == Prefs.LauncherTheme.OCARINA) {
+        if (prefs.launcherTheme == Prefs.LauncherTheme.OCARINA || prefs.launcherTheme == Prefs.LauncherTheme.BLOCKBUSTER) {
             setPadding(0, 0, 0, 0)
             scaleType = ImageView.ScaleType.CENTER_INSIDE
             return
@@ -473,7 +473,7 @@ class AppDrawerFragment : BaseFragment() {
         windowsXpTheme = prefs.launcherTheme == Prefs.LauncherTheme.WINDOWS_XP
         liquidGlass = prefs.launcherTheme == Prefs.LauncherTheme.LIQUID_GLASS
         usesThemeTileIcons = when (prefs.launcherTheme) {
-            Prefs.LauncherTheme.OCARINA, Prefs.LauncherTheme.PALM_PILOT, Prefs.LauncherTheme.WII_U, Prefs.LauncherTheme.SEATTLE_SEAHAWKS -> true
+            Prefs.LauncherTheme.BLOCKBUSTER, Prefs.LauncherTheme.OCARINA, Prefs.LauncherTheme.PALM_PILOT, Prefs.LauncherTheme.WII_U, Prefs.LauncherTheme.SEATTLE_SEAHAWKS -> true
             else -> false
         }
         val dockIcons = with(binding) {

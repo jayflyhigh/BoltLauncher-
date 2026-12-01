@@ -97,7 +97,7 @@ internal class ThemePreviewDrawable(context: Context, private val candidate: Pre
         },
         201, 112, 222, 133,
     ).apply {
-        if (candidate != Prefs.LauncherTheme.LIQUID_GLASS && candidate != Prefs.LauncherTheme.WINDOWS_XP) {
+        if (candidate != Prefs.LauncherTheme.BLOCKBUSTER && candidate != Prefs.LauncherTheme.LIQUID_GLASS && candidate != Prefs.LauncherTheme.WINDOWS_XP) {
             this?.setTint(wallpaper?.accent ?: color(R.attr.boltResultActionColor))
         }
     }

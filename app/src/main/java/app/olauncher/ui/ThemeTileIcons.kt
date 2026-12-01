@@ -197,6 +197,37 @@ internal class BlockbusterIconDrawable(context: Context, icon: Int, private val 
                 moveTo(14f, 12f); lineTo(21f, 16f); lineTo(14f, 20f); close()
             }
             canvas.drawPath(play, paint)
+        } else if (name == "dock_search") {
+            // Video-store shelf: three VHS spines and a magnifier.
+            canvas.drawRect(6f, 8f, 10f, 23f, paint)
+            canvas.drawRect(11f, 8f, 15f, 23f, paint)
+            canvas.drawRect(16f, 8f, 20f, 23f, paint)
+            paint.color = 0xFFFFD526.toInt()
+            for (x in listOf(7f, 12f, 17f)) canvas.drawRect(x, 11f, x + 2f, 15f, paint)
+            paint.color = 0xFF08266C.toInt()
+            canvas.drawCircle(22f, 18f, 6f, paint)
+            paint.color = 0xFFFFD526.toInt()
+            canvas.drawCircle(22f, 18f, 3.5f, paint)
+            paint.color = 0xFF08266C.toInt()
+            paint.strokeWidth = 3f
+            canvas.drawLine(25f, 22f, 29f, 26f, paint)
+        } else if (name == "dock_web") {
+            // CRT television with antenna and a globe on the screen.
+            paint.strokeWidth = 1.8f
+            canvas.drawLine(11f, 5f, 16f, 10f, paint)
+            canvas.drawLine(21f, 5f, 16f, 10f, paint)
+            canvas.drawRoundRect(5f, 9f, 27f, 24f, 3f, 3f, paint)
+            paint.color = 0xFFFFD526.toInt()
+            canvas.drawRoundRect(7f, 11f, 22f, 22f, 2f, 2f, paint)
+            canvas.drawCircle(24.5f, 13f, 1f, paint)
+            canvas.drawCircle(24.5f, 17f, 1f, paint)
+            paint.color = 0xFF08266C.toInt()
+            paint.style = android.graphics.Paint.Style.STROKE
+            paint.strokeWidth = 1f
+            canvas.drawCircle(14.5f, 16.5f, 4.5f, paint)
+            canvas.drawOval(12.5f, 12f, 16.5f, 21f, paint)
+            canvas.drawLine(10f, 16.5f, 19f, 16.5f, paint)
+            paint.style = android.graphics.Paint.Style.FILL
         } else {
             glyph?.let {
                 DrawableCompat.setTint(it, 0xFF08266C.toInt())
