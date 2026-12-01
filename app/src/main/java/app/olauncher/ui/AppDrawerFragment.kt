@@ -465,7 +465,7 @@ class AppDrawerFragment : BaseFragment() {
         windowsXpTheme = prefs.launcherTheme == Prefs.LauncherTheme.WINDOWS_XP
         liquidGlass = prefs.launcherTheme == Prefs.LauncherTheme.LIQUID_GLASS
         usesThemeTileIcons = when (prefs.launcherTheme) {
-            Prefs.LauncherTheme.PALM_PILOT, Prefs.LauncherTheme.WII_U, Prefs.LauncherTheme.SEATTLE_SEAHAWKS -> true
+            Prefs.LauncherTheme.OCARINA, Prefs.LauncherTheme.PALM_PILOT, Prefs.LauncherTheme.WII_U, Prefs.LauncherTheme.SEATTLE_SEAHAWKS -> true
             else -> false
         }
         val dockIcons = with(binding) {
