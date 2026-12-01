@@ -116,6 +116,10 @@ internal object LauncherMotion {
                 LauncherTheme.SEATTLE_SEAHAWKS -> {
                     play(slide(-44f * end, 0f), 235L, OvershootInterpolator(1.1f))
                 }
+                LauncherTheme.NEO_BRUTALISM -> {
+                    play(slide(0f, 12f), 175L, OvershootInterpolator(0.8f))
+                    play(scale(0.94f, 0.94f), 175L, DecelerateInterpolator())
+                }
                 LauncherTheme.BLOCKBUSTER -> {
                     // A VHS cassette sliding into a player, followed by picture lock.
                     play(slide(0f, 24f), 240L, DecelerateInterpolator())

@@ -207,6 +207,7 @@ class Prefs(context: Context) {
         COZY_QUEST("cozy_quest", R.string.bolt_cozy, R.style.CozyQuestOverlay),
         E_INK("e_ink", R.string.bolt_eink, R.style.EInkOverlay),
         PALM_PILOT("palm_pilot", R.string.bolt_palm_pilot, R.style.PalmPilotOverlay),
+        NEO_BRUTALISM("neo_brutalism", R.string.bolt_neo_brutalism, R.style.NeoBrutalismOverlay),
         BLOCKBUSTER("blockbuster", R.string.bolt_blockbuster, R.style.BlockbusterOverlay),
         OCARINA("ocarina", R.string.bolt_ocarina, R.style.OcarinaOverlay),
         PAPER_NOTEBOOK("paper_notebook", R.string.bolt_paper_notebook, R.style.PaperNotebookOverlay),

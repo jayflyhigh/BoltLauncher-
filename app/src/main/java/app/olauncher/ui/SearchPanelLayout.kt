@@ -52,7 +52,8 @@ class SearchPanelLayout(context: Context, attrs: AttributeSet?) : FrameLayout(co
     private var dockHighlightHeight = 0
     private val dockGap = resources.getDimensionPixelSize(R.dimen.bolt_result_dock_gap)
     private val rowInset = resources.getDimensionPixelSize(R.dimen.bolt_search_results_inset)
-    private val stroke = resources.displayMetrics.density
+    private val neoBrutalism = themePrefs.launcherTheme == app.olauncher.data.Prefs.LauncherTheme.NEO_BRUTALISM
+    private val stroke = resources.displayMetrics.density * (if (neoBrutalism) 2f else 1f)
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val glassReflection = context.getColorFromAttr(R.attr.boltGlassReflectionColor)
     private val paperNotebook = app.olauncher.data.Prefs(context).launcherTheme ==
