@@ -22,6 +22,7 @@ import kotlin.math.roundToInt
 
 /** A search preview rendered with the candidate theme's surfaces, text and launcher icons. */
 internal class ThemePreviewDrawable(context: Context, candidate: Prefs.LauncherTheme) : Drawable() {
+    private val isOcarinaPreview = candidate == Prefs.LauncherTheme.OCARINA
     private val prefs = Prefs(context)
     private val theme = context.resources.newTheme().apply {
         applyStyle(R.style.AppTheme, true)
@@ -230,7 +231,8 @@ internal class ThemePreviewDrawable(context: Context, candidate: Prefs.LauncherT
         }
 
     private fun icon(context: Context, resource: Int, left: Int, top: Int, right: Int, bottom: Int) =
-        ContextCompat.getDrawable(context, resource)?.mutate()?.apply { setBounds(left, top, right, bottom) }
+        (if (isOcarinaPreview) OcarinaIconDrawable(context, resource, right - left)
+        else ContextCompat.getDrawable(context, resource)?.mutate())?.apply { setBounds(left, top, right, bottom) }
 
     override fun setAlpha(alpha: Int) = Unit
     override fun setColorFilter(colorFilter: ColorFilter?) = Unit
