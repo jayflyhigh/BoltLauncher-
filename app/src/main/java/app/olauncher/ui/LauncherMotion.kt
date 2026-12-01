@@ -117,8 +117,17 @@ internal object LauncherMotion {
                     play(slide(-44f * end, 0f), 235L, OvershootInterpolator(1.1f))
                 }
                 LauncherTheme.NEO_BRUTALISM -> {
-                    play(slide(0f, 12f), 175L, OvershootInterpolator(0.8f))
-                    play(scale(0.94f, 0.94f), 175L, DecelerateInterpolator())
+                    // Printed cards snap into registration, with a brief hard stop.
+                    val snap = PathInterpolator(0.18f, 0.85f, 0.25f, 1f)
+                    play(slide(9f * end, 14f), 150L, snap)
+                    play(RotateAnimation(-2.5f * end, 0f, center, 0.5f, center, 1f), 150L, snap)
+                    play(scale(0.96f, 0.92f, pivotY = 1f), 150L, snap)
+                }
+                LauncherTheme.MATERIAL_EXPRESSIVE -> {
+                    // Soft spatial spring: expand from the dock and settle with overshoot.
+                    play(scale(0.90f, 0.68f, pivotY = 1f), 360L, OvershootInterpolator(1.45f))
+                    play(slide(0f, 18f), 340L, OvershootInterpolator(1.15f))
+                    play(fade(0.45f), 170L, DecelerateInterpolator())
                 }
                 LauncherTheme.BLOCKBUSTER -> {
                     // A VHS cassette sliding into a player, followed by picture lock.
@@ -171,6 +180,24 @@ internal object LauncherMotion {
             view.isSelected = selected
         }
         if (!animate) background?.jumpToCurrentState()
+        if (changed && selected && animate && isEnabled(view.context)) {
+            when (app.olauncher.data.Prefs(view.context).launcherTheme) {
+                LauncherTheme.NEO_BRUTALISM -> view.startAnimation(
+                    TranslateAnimation(5f * view.resources.displayMetrics.density, 0f, 0f, 0f).apply {
+                        duration = 105L
+                        interpolator = DecelerateInterpolator(2f)
+                    }
+                )
+                LauncherTheme.MATERIAL_EXPRESSIVE -> view.startAnimation(
+                    ScaleAnimation(0.94f, 1f, 0.88f, 1f,
+                        Animation.RELATIVE_TO_SELF, 0.5f, Animation.RELATIVE_TO_SELF, 0.5f).apply {
+                        duration = 280L
+                        interpolator = OvershootInterpolator(1.4f)
+                    }
+                )
+                else -> Unit
+            }
+        }
         if (changed && selected && animate && isEnabled(view.context) &&
             app.olauncher.data.Prefs(view.context).launcherTheme == LauncherTheme.BLOCKBUSTER) {
             view.startAnimation(TranslateAnimation(8f * view.resources.displayMetrics.density, 0f, 0f, 0f).apply {

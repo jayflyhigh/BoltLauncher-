@@ -215,8 +215,17 @@ class SearchPanelLayout(context: Context, attrs: AttributeSet?) : FrameLayout(co
         }
         visibleHeight = start
         animator = ValueAnimator.ofFloat(start, target).apply {
-            duration = if (themePrefs.launcherTheme == app.olauncher.data.Prefs.LauncherTheme.OCARINA) 280L else LauncherMotion.MODE_DURATION
-            interpolator = LauncherMotion.settle
+            duration = when (themePrefs.launcherTheme) {
+                app.olauncher.data.Prefs.LauncherTheme.NEO_BRUTALISM -> 150L
+                app.olauncher.data.Prefs.LauncherTheme.MATERIAL_EXPRESSIVE -> 320L
+                app.olauncher.data.Prefs.LauncherTheme.OCARINA -> 280L
+                else -> LauncherMotion.MODE_DURATION
+            }
+            interpolator = when (themePrefs.launcherTheme) {
+                app.olauncher.data.Prefs.LauncherTheme.NEO_BRUTALISM -> android.view.animation.DecelerateInterpolator(2f)
+                app.olauncher.data.Prefs.LauncherTheme.MATERIAL_EXPRESSIVE -> android.view.animation.PathInterpolator(0.16f, 0.7f, 0.15f, 1f)
+                else -> LauncherMotion.settle
+            }
             addUpdateListener {
                 visibleHeight = it.animatedValue as Float
                 invalidate()

@@ -37,7 +37,7 @@
         <item name="boltResultTextColor">#171717</item>
         <item name="boltResultSecondaryColor">#454545</item>
         <item name="boltResultActionColor">#171717</item>
-        <item name="boltSearchSectionColor">#FFDF56</item>
+        <item name="boltSearchSectionColor">#171717</item>
 
         <item name="boltDialogTopColor">#C4AEFF</item>
         <item name="boltDialogBottomColor">#FFF9EA</item>

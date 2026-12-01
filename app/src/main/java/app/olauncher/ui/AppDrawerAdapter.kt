@@ -525,7 +525,7 @@ class AppDrawerAdapter(
                         searchUninstall.setXpIcon(R.drawable.xp_delete)
                     }
                     Prefs.LauncherTheme.PALM_PILOT, Prefs.LauncherTheme.LIQUID_GLASS, Prefs.LauncherTheme.WII_U,
-                    Prefs.LauncherTheme.NEO_BRUTALISM, Prefs.LauncherTheme.BLOCKBUSTER, Prefs.LauncherTheme.OCARINA, Prefs.LauncherTheme.SEATTLE_SEAHAWKS -> {
+                    Prefs.LauncherTheme.MATERIAL_EXPRESSIVE, Prefs.LauncherTheme.NEO_BRUTALISM, Prefs.LauncherTheme.BLOCKBUSTER, Prefs.LauncherTheme.OCARINA, Prefs.LauncherTheme.SEATTLE_SEAHAWKS -> {
                         searchRename.setAppActionTileIcon(R.drawable.ic_rename)
                         searchPlayStore.setAppActionTileIcon(R.drawable.bolt_play_store_icon)
                         searchAddAlias.setAppActionTileIcon(R.drawable.bolt_add_alias_icon)

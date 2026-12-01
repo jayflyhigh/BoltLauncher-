@@ -85,6 +85,13 @@ internal fun TextView.styleAliasBadge(color: Int, usesPresetColor: Boolean = fal
             }
             background = InAppSearch.background(fill, density)
         }
+        Prefs.LauncherTheme.MATERIAL_EXPRESSIVE -> {
+            setTextColor(0xFF302052.toInt())
+            background = InAppSearch.background(0xFFDCCBFF.toInt(), density).apply {
+                cornerRadius = 18f * density
+                setStroke(0, 0)
+            }
+        }
         Prefs.LauncherTheme.NEO_BRUTALISM -> {
             setTextColor(0xFF171717.toInt())
             background = InAppSearch.background(0xFFC4AEFF.toInt(), density).apply {
