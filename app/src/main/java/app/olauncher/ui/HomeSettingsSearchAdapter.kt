@@ -19,6 +19,7 @@ internal enum class HomeMenuAction(
 ) {
     APPEARANCE(R.id.appearance, R.string.bolt_home_menu_appearance),
     THEME(R.id.launcherTheme, R.string.bolt_theme),
+    TRANSPARENCY(R.id.transparency, R.string.bolt_transparency),
     SET_WALLPAPER(R.id.setWallpaper, R.string.bolt_set_wallpaper),
     SCAN_WALLPAPER(R.id.scanWallpaper, R.string.bolt_scan_wallpaper),
     LAUNCHER_SETTINGS(R.id.launcherSettings, R.string.bolt_launcher_settings),

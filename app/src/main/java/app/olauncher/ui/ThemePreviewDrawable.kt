@@ -22,6 +22,9 @@ import kotlin.math.roundToInt
 
 /** A search preview rendered with the candidate theme's surfaces, text and launcher icons. */
 internal class ThemePreviewDrawable(context: Context, candidate: Prefs.LauncherTheme) : Drawable() {
+    var transparency: Int = 0
+        set(value) { field = value.coerceIn(0, 100); invalidateSelf() }
+    var showBackdrop = true
     private val isOcarinaPreview = candidate == Prefs.LauncherTheme.OCARINA
     private val prefs = Prefs(context)
     private val theme = context.resources.newTheme().apply {
@@ -135,18 +138,18 @@ internal class ThemePreviewDrawable(context: Context, candidate: Prefs.LauncherT
         canvas.scale(bounds.width() / 280f, bounds.height() / 152f)
         canvas.clipPath(panelClip)
         if (orchard == null) {
-            fill(canvas, 0f, 0f, 280f, 152f, panelRadius, Color.WHITE, backdrop)
-            fill(canvas, 0f, 0f, 280f, 152f, panelRadius, panel, panelFill)
+            if (showBackdrop) fill(canvas, 0f, 0f, 280f, 152f, panelRadius, Color.WHITE, backdrop)
+            fill(canvas, 0f, 0f, 280f, 152f, panelRadius, panel, panelFill, surface = true)
         } else {
-            orchard.draw(canvas)
-            fill(canvas, 4f, 5f, 276f, 147f, panelRadius, panel, panelFill)
+            if (showBackdrop) orchard.draw(canvas)
+            fill(canvas, 4f, 5f, 276f, 147f, panelRadius, panel, panelFill, surface = true)
         }
         if (paperNotebook) {
             paint.color = paperRule
             for (y in 16..96 step 10) canvas.drawLine(8f, y.toFloat(), 272f, y.toFloat(), paint)
         }
-        fill(canvas, 10f, 14f, 270f, 49f, if (palmPilot) 2f else 9f, row, rowFill)
-        fill(canvas, 10f, 55f, 270f, 95f, selectedRadius, selected, selectionFill)
+        fill(canvas, 10f, 14f, 270f, 49f, if (palmPilot) 2f else 9f, row, rowFill, surface = true)
+        fill(canvas, 10f, 55f, 270f, 95f, selectedRadius, selected, selectionFill, surface = true)
         outline(canvas, 10.5f, 55.5f, 269.5f, 94.5f, selectedRadius, selectedOutline)
         fill(canvas, 17f, 17f, 46f, 46f, if (palmPilot) 2f else if (ocarina) 6f else 7f, ColorUtils.setAlphaComponent(text, 20))
         fill(canvas, 17f, 61f, 46f, 90f, if (palmPilot) 2f else 7f, ColorUtils.setAlphaComponent(selectedText, 28))
@@ -163,7 +166,7 @@ internal class ThemePreviewDrawable(context: Context, candidate: Prefs.LauncherT
 
         paint.color = outline
         canvas.drawLine(12f, 100f, 268f, 100f, paint)
-        fill(canvas, 10f, 106f, 270f, 140f, if (palmPilot) 2f else 9f, dock, dockFill)
+        fill(canvas, 10f, 106f, 270f, 140f, if (palmPilot) 2f else 9f, dock, dockFill, surface = true)
         outline(canvas, 10.5f, 106.5f, 269.5f, 139.5f, if (palmPilot) 2f else 9f, outline)
         search?.draw(canvas)
         val cursorLeft = 51f + label(canvas, searchLabel, 46f, 128f, text)
@@ -196,10 +199,11 @@ internal class ThemePreviewDrawable(context: Context, candidate: Prefs.LauncherT
 
     private fun fill(
         canvas: Canvas, left: Float, top: Float, right: Float, bottom: Float,
-        radius: Float, color: Int, shader: Shader? = null,
+        radius: Float, color: Int, shader: Shader? = null, surface: Boolean = false,
     ) {
         paint.color = if (shader == null) color else Color.WHITE
         paint.shader = shader
+        if (surface) paint.alpha = paint.alpha * (100 - transparency) / 100
         canvas.drawRoundRect(left, top, right, bottom, radius, radius, paint)
         paint.shader = null
     }
