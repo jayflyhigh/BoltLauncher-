@@ -21,7 +21,7 @@ import app.olauncher.data.Prefs
 import kotlin.math.roundToInt
 
 /** A search preview rendered with the candidate theme's surfaces, text and launcher icons. */
-internal class ThemePreviewDrawable(context: Context, candidate: Prefs.LauncherTheme) : Drawable() {
+internal class ThemePreviewDrawable(context: Context, private val candidate: Prefs.LauncherTheme) : Drawable() {
     var transparency: Int = 0
         set(value) { field = value.coerceIn(0, 100); invalidateSelf() }
     var showBackdrop = true
@@ -97,7 +97,7 @@ internal class ThemePreviewDrawable(context: Context, candidate: Prefs.LauncherT
         },
         201, 112, 222, 133,
     ).apply {
-        if (candidate != Prefs.LauncherTheme.LIQUID_GLASS && candidate != Prefs.LauncherTheme.WINDOWS_XP) {
+        if (candidate != Prefs.LauncherTheme.BLOCKBUSTER && candidate != Prefs.LauncherTheme.LIQUID_GLASS && candidate != Prefs.LauncherTheme.WINDOWS_XP) {
             this?.setTint(wallpaper?.accent ?: color(R.attr.boltResultActionColor))
         }
     }
@@ -236,6 +236,7 @@ internal class ThemePreviewDrawable(context: Context, candidate: Prefs.LauncherT
 
     private fun icon(context: Context, resource: Int, left: Int, top: Int, right: Int, bottom: Int) =
         (if (isOcarinaPreview) OcarinaIconDrawable(context, resource, right - left)
+        else if (candidate == Prefs.LauncherTheme.BLOCKBUSTER) BlockbusterIconDrawable(context, resource, right - left)
         else ContextCompat.getDrawable(context, resource)?.mutate())?.apply { setBounds(left, top, right, bottom) }
 
     override fun setAlpha(alpha: Int) = Unit

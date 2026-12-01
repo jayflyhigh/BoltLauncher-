@@ -116,6 +116,12 @@ internal object LauncherMotion {
                 LauncherTheme.SEATTLE_SEAHAWKS -> {
                     play(slide(-44f * end, 0f), 235L, OvershootInterpolator(1.1f))
                 }
+                LauncherTheme.BLOCKBUSTER -> {
+                    // A VHS cassette sliding into a player, followed by picture lock.
+                    play(slide(0f, 24f), 240L, DecelerateInterpolator())
+                    play(scale(1f, 0.38f, pivotY = 1f), 240L, DecelerateInterpolator())
+                    play(fade(0.35f), 180L, LinearInterpolator())
+                }
                 LauncherTheme.OCARINA -> {
                     // Inventory-page style swing and unfurl, inspired by the N64 pause menu.
                     play(fade(0.28f), 270L, DecelerateInterpolator())
@@ -161,6 +167,13 @@ internal object LauncherMotion {
             view.isSelected = selected
         }
         if (!animate) background?.jumpToCurrentState()
+        if (changed && selected && animate && isEnabled(view.context) &&
+            app.olauncher.data.Prefs(view.context).launcherTheme == LauncherTheme.BLOCKBUSTER) {
+            view.startAnimation(TranslateAnimation(8f * view.resources.displayMetrics.density, 0f, 0f, 0f).apply {
+                duration = 135L
+                interpolator = DecelerateInterpolator()
+            })
+        }
         if (changed && selected && animate && isEnabled(view.context) &&
             app.olauncher.data.Prefs(view.context).launcherTheme == LauncherTheme.OCARINA) {
             view.startAnimation(ScaleAnimation(0.97f, 1f, 0.97f, 1f,

@@ -1,0 +1,64 @@
+<resources>
+    <string name="bolt_blockbuster" translatable="false">Blockbuster Video</string>
+
+    <!-- Video rental blue, ticket yellow, and crisp white. -->
+    <style name="BlockbusterOverlay">
+        <item name="mainFontFamily">sans-serif</item>
+        <item name="android:textColorPrimary">#FFFFFF</item>
+        <item name="android:textColorSecondary">#C6D8FF</item>
+        <item name="colorAccent">#FFD526</item>
+        <item name="primaryColor">#FFFFFF</item>
+        <item name="primaryColorTrans50">#99C6D8FF</item>
+        <item name="primaryColorTrans80">#CCFFFFFF</item>
+        <item name="primaryInverseColor">#08266C</item>
+        <item name="primaryColorInverseTrans90">#E608266C</item>
+        <item name="primaryColorInverseTrans80">#CC08266C</item>
+        <item name="primaryColorInverseTrans50">#8008266C</item>
+        <item name="primaryShadeColor">#123C96</item>
+        <item name="primaryShadeDarkColor">#071C51</item>
+        <item name="dialogShadeColor">#123C96</item>
+
+        <item name="boltDockTopColor">#08266C</item>
+        <item name="boltDockColor">#071C51</item>
+        <item name="boltPanelColor">#0C307F</item>
+        <item name="boltPanelEndColor">#08266C</item>
+        <item name="boltPanelOutlineColor">#E5B91C</item>
+        <item name="boltPanelCornerRadius">8dp</item>
+        <item name="boltRowColor">#16469F</item>
+        <item name="boltRowBottomColor">#16469F</item>
+        <item name="boltRowOutlineColor">#4272C4</item>
+        <item name="boltSelectedRowColor">#FFD526</item>
+        <item name="boltSelectedRowEndColor">#F5BC13</item>
+        <item name="boltSelectedRowOutlineColor">#FFE779</item>
+        <item name="boltSelectedRowOutlineWidth">1dp</item>
+        <item name="boltSelectedRowTextColor">#08266C</item>
+        <item name="boltSelectedRowSecondaryColor">#18366A</item>
+        <item name="boltSelectedTypoHintColor">#16469F</item>
+        <item name="boltResultTextColor">#FFFFFF</item>
+        <item name="boltResultSecondaryColor">#C6D8FF</item>
+        <item name="boltResultActionColor">#FFE779</item>
+        <item name="boltSearchSectionColor">#FFD526</item>
+
+        <item name="boltDialogTopColor">#123C96</item>
+        <item name="boltDialogBottomColor">#08266C</item>
+        <item name="boltDialogOutlineColor">#E5B91C</item>
+        <item name="boltPopupTopColor">?attr/boltDialogTopColor</item>
+        <item name="boltPopupBottomColor">?attr/boltDialogBottomColor</item>
+        <item name="boltPopupOutlineColor">?attr/boltDialogOutlineColor</item>
+        <item name="boltHomeMenuTextColor">#FFFFFF</item>
+        <item name="boltSettingsSurfaceColor">#08266C</item>
+        <item name="boltSettingsCardColor">#123C96</item>
+        <item name="boltSettingsCardBottomColor">#0C307F</item>
+        <item name="boltSettingsCardOutlineColor">#4272C4</item>
+        <item name="boltThunderDockColor">#FFD526</item>
+        <item name="boltThunderPulseColor">#FFE779</item>
+        <item name="boltSearchCursorColor">#FFE779</item>
+        <item name="boltThunderCursorColor">#08266C</item>
+        <item name="boltThunderMatchTextColor">#FFE779</item>
+        <item name="boltIconTileTopColor">#FFD526</item>
+        <item name="boltIconTileBottomColor">#F5BC13</item>
+        <item name="boltIconTileOutlineColor">#E5B91C</item>
+        <item name="boltIconTileGlyphColor">#08266C</item>
+        <item name="boltSelectedRowCornerRadius">5dp</item>
+    </style>
+</resources>
