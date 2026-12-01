@@ -116,6 +116,10 @@ internal object LauncherMotion {
                 LauncherTheme.SEATTLE_SEAHAWKS -> {
                     play(slide(-44f * end, 0f), 235L, OvershootInterpolator(1.1f))
                 }
+                LauncherTheme.OCARINA -> {
+                    play(fade(0.18f), 260L, DecelerateInterpolator())
+                    play(slide(0f, 14f), 300L, OvershootInterpolator(1.15f))
+                }
             }
         }
         view.startAnimation(reveal)
