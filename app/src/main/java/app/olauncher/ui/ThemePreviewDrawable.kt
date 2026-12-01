@@ -236,6 +236,7 @@ internal class ThemePreviewDrawable(context: Context, candidate: Prefs.LauncherT
 
     private fun icon(context: Context, resource: Int, left: Int, top: Int, right: Int, bottom: Int) =
         (if (isOcarinaPreview) OcarinaIconDrawable(context, resource, right - left)
+        else if (candidate == Prefs.LauncherTheme.BLOCKBUSTER) BlockbusterIconDrawable(context, resource, right - left)
         else ContextCompat.getDrawable(context, resource)?.mutate())?.apply { setBounds(left, top, right, bottom) }
 
     override fun setAlpha(alpha: Int) = Unit

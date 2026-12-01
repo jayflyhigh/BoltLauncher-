@@ -17,6 +17,13 @@ import app.olauncher.helper.getColorFromAttr
 import kotlin.math.roundToInt
 
 internal fun AppCompatImageButton.setThemeTileIcon(@DrawableRes icon: Int, compact: Boolean = false) {
+    if (Prefs(context).launcherTheme == Prefs.LauncherTheme.BLOCKBUSTER) {
+        imageTintList = null
+        setPadding(0, 0, 0, 0)
+        scaleType = android.widget.ImageView.ScaleType.CENTER_INSIDE
+        setImageDrawable(BlockbusterIconDrawable(context, icon, ((if (compact) 26f else 32f) * resources.displayMetrics.density).roundToInt()))
+        return
+    }
     if (Prefs(context).launcherTheme == Prefs.LauncherTheme.OCARINA) {
         val size = ((if (compact) 24f else 30f) * resources.displayMetrics.density).roundToInt()
         imageTintList = null
@@ -36,7 +43,7 @@ internal fun AppCompatImageButton.setThemeTileIcon(@DrawableRes icon: Int, compa
 }
 
 internal fun AppCompatImageButton.setAppActionTileIcon(@DrawableRes icon: Int) {
-    if (Prefs(context).launcherTheme == Prefs.LauncherTheme.OCARINA) {
+    if (Prefs(context).launcherTheme == Prefs.LauncherTheme.OCARINA || Prefs(context).launcherTheme == Prefs.LauncherTheme.BLOCKBUSTER) {
         setThemeTileIcon(icon)
         return
     }
@@ -60,6 +67,7 @@ private fun Context.themeTileIcon(
     val prefs = Prefs(this)
     val density = resources.displayMetrics.density
     val size = (sizeDp * density).roundToInt()
+    if (prefs.launcherTheme == Prefs.LauncherTheme.BLOCKBUSTER) return BlockbusterIconDrawable(this, icon, size)
     if (prefs.launcherTheme == Prefs.LauncherTheme.OCARINA) {
         return OcarinaIconDrawable(this, icon, size)
     }
@@ -155,6 +163,50 @@ internal class OcarinaIconDrawable(
         canvas.restoreToCount(saved)
     }
     override fun setAlpha(alpha: Int) { paint.alpha = alpha; invalidateSelf() }
+    override fun setColorFilter(colorFilter: android.graphics.ColorFilter?) { paint.colorFilter = colorFilter; invalidateSelf() }
+    @Deprecated("Deprecated in Android")
+    override fun getOpacity() = android.graphics.PixelFormat.TRANSLUCENT
+}
+
+/** Rental ticket frames and a VHS play key, with familiar action symbols retained. */
+internal class BlockbusterIconDrawable(context: Context, icon: Int, private val size: Int) : Drawable() {
+    private val glyph = AppCompatResources.getDrawable(context, icon)?.mutate()
+    private val name = context.resources.getResourceEntryName(icon)
+    private val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
+    override fun getIntrinsicWidth() = size
+    override fun getIntrinsicHeight() = size
+    override fun draw(canvas: android.graphics.Canvas) {
+        if (bounds.isEmpty) return
+        val saved = canvas.save()
+        canvas.translate(bounds.left.toFloat(), bounds.top.toFloat())
+        canvas.scale(bounds.width() / 32f, bounds.height() / 32f)
+        val ticket = android.graphics.Path().apply {
+            moveTo(2f, 5f); lineTo(30f, 5f); lineTo(30f, 12f)
+            quadTo(24f, 16f, 30f, 20f); lineTo(30f, 27f)
+            lineTo(2f, 27f); lineTo(2f, 20f); quadTo(8f, 16f, 2f, 12f); close()
+        }
+        paint.color = 0xFFFFD526.toInt()
+        canvas.drawPath(ticket, paint)
+        paint.color = 0xFF08266C.toInt()
+        if (name.contains("lightning") || name.contains("thunder")) {
+            canvas.drawRoundRect(6f, 9f, 26f, 23f, 2f, 2f, paint)
+            paint.color = 0xFFFFD526.toInt()
+            canvas.drawCircle(10f, 13f, 2f, paint)
+            canvas.drawCircle(22f, 13f, 2f, paint)
+            val play = android.graphics.Path().apply {
+                moveTo(14f, 12f); lineTo(21f, 16f); lineTo(14f, 20f); close()
+            }
+            canvas.drawPath(play, paint)
+        } else {
+            glyph?.let {
+                DrawableCompat.setTint(it, 0xFF08266C.toInt())
+                it.setBounds(7, 7, 25, 25)
+                it.draw(canvas)
+            }
+        }
+        canvas.restoreToCount(saved)
+    }
+    override fun setAlpha(alpha: Int) { paint.alpha = alpha; glyph?.alpha = alpha; invalidateSelf() }
     override fun setColorFilter(colorFilter: android.graphics.ColorFilter?) { paint.colorFilter = colorFilter; invalidateSelf() }
     @Deprecated("Deprecated in Android")
     override fun getOpacity() = android.graphics.PixelFormat.TRANSLUCENT
