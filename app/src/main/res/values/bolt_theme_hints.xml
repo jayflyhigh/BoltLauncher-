@@ -1,4 +1,9 @@
 <resources>
+    <string name="bolt_ocarina_home_hint" translatable="false">Seek your next adventure…</string>
+    <string name="bolt_ocarina_search_hint" translatable="false">Find allies or items…</string>
+    <string name="bolt_ocarina_destination_hint" translatable="false">Explore within an app…</string>
+    <string name="bolt_ocarina_thunder_hint" translatable="false">Quickly travel…</string>
+    <string name="bolt_ocarina_rename_hint" translatable="false">Give this item a name</string>
     <string name="bolt_hint_default_home" translatable="false">Search anything…</string>
     <string name="bolt_hint_default_regular" translatable="false">Find apps or contacts…</string>
     <string name="bolt_hint_default_destination" translatable="false">Search in apps…</string>
