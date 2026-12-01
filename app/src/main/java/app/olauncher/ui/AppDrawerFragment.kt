@@ -439,6 +439,11 @@ class AppDrawerFragment : BaseFragment() {
     }
 
     private fun ImageView.fitDockIcon(defaultIcon: Int) {
+        if (prefs.launcherTheme == Prefs.LauncherTheme.OCARINA) {
+            setPadding(0, 0, 0, 0)
+            scaleType = ImageView.ScaleType.FIT_CENTER
+            return
+        }
         val reference = ContextCompat.getDrawable(context, defaultIcon) ?: return
         val icon = drawable ?: return
         val fitted = icon.fitLauncherIcon(reference.intrinsicWidth, reference.intrinsicHeight)
