@@ -17,6 +17,20 @@ import app.olauncher.helper.getColorFromAttr
 import kotlin.math.roundToInt
 
 internal fun AppCompatImageButton.setThemeTileIcon(@DrawableRes icon: Int, compact: Boolean = false) {
+    if (Prefs(context).launcherTheme == Prefs.LauncherTheme.MATERIAL_EXPRESSIVE) {
+        imageTintList = null
+        setPadding(0, 0, 0, 0)
+        scaleType = android.widget.ImageView.ScaleType.CENTER_INSIDE
+        setImageDrawable(MaterialExpressiveIconDrawable(context, icon, ((if (compact) 28f else 32f) * resources.displayMetrics.density).roundToInt()))
+        return
+    }
+    if (Prefs(context).launcherTheme == Prefs.LauncherTheme.NEO_BRUTALISM) {
+        imageTintList = null
+        setPadding(0, 0, 0, 0)
+        scaleType = android.widget.ImageView.ScaleType.CENTER_INSIDE
+        setImageDrawable(NeoBrutalismIconDrawable(context, icon, ((if (compact) 28f else 32f) * resources.displayMetrics.density).roundToInt()))
+        return
+    }
     if (Prefs(context).launcherTheme == Prefs.LauncherTheme.BLOCKBUSTER) {
         imageTintList = null
         setPadding(0, 0, 0, 0)
@@ -43,7 +57,7 @@ internal fun AppCompatImageButton.setThemeTileIcon(@DrawableRes icon: Int, compa
 }
 
 internal fun AppCompatImageButton.setAppActionTileIcon(@DrawableRes icon: Int) {
-    if (Prefs(context).launcherTheme == Prefs.LauncherTheme.OCARINA || Prefs(context).launcherTheme == Prefs.LauncherTheme.BLOCKBUSTER) {
+    if (Prefs(context).launcherTheme == Prefs.LauncherTheme.OCARINA || Prefs(context).launcherTheme == Prefs.LauncherTheme.BLOCKBUSTER || Prefs(context).launcherTheme == Prefs.LauncherTheme.NEO_BRUTALISM || Prefs(context).launcherTheme == Prefs.LauncherTheme.MATERIAL_EXPRESSIVE) {
         setThemeTileIcon(icon)
         return
     }
@@ -67,6 +81,8 @@ private fun Context.themeTileIcon(
     val prefs = Prefs(this)
     val density = resources.displayMetrics.density
     val size = (sizeDp * density).roundToInt()
+    if (prefs.launcherTheme == Prefs.LauncherTheme.MATERIAL_EXPRESSIVE) return MaterialExpressiveIconDrawable(this, icon, size)
+    if (prefs.launcherTheme == Prefs.LauncherTheme.NEO_BRUTALISM) return NeoBrutalismIconDrawable(this, icon, size)
     if (prefs.launcherTheme == Prefs.LauncherTheme.BLOCKBUSTER) return BlockbusterIconDrawable(this, icon, size)
     if (prefs.launcherTheme == Prefs.LauncherTheme.OCARINA) {
         return OcarinaIconDrawable(this, icon, size)
@@ -233,6 +249,175 @@ internal class BlockbusterIconDrawable(context: Context, icon: Int, private val 
                     it.setBounds(3, 3, 29, 29)
                     it.draw(canvas)
                 }
+            }
+        }
+        canvas.restoreToCount(saved)
+    }
+    override fun setAlpha(alpha: Int) { paint.alpha = alpha; glyph?.alpha = alpha; invalidateSelf() }
+    override fun setColorFilter(colorFilter: android.graphics.ColorFilter?) { paint.colorFilter = colorFilter; invalidateSelf() }
+    @Deprecated("Deprecated in Android")
+    override fun getOpacity() = android.graphics.PixelFormat.TRANSLUCENT
+}
+
+/** Flat sticker controls with ink outlines and offset shadows. */
+internal class NeoBrutalismIconDrawable(context: Context, icon: Int, private val size: Int) : Drawable() {
+    private val glyph = AppCompatResources.getDrawable(context, icon)?.mutate()
+    private val name = context.resources.getResourceEntryName(icon)
+    private val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
+    private val ink = 0xFF171717.toInt()
+    private val fill = when {
+        name.contains("lightning") -> 0xFFFFDF56.toInt()
+        name.contains("web") -> 0xFFA6C8FF.toInt()
+        name.contains("search") -> 0xFFC4AEFF.toInt()
+        name.contains("delete") -> 0xFFFFA0B5.toInt()
+        name.contains("call") || name.contains("whatsapp") -> 0xFF9FE8AE.toInt()
+        else -> 0xFFFFC5A1.toInt()
+    }
+    override fun getIntrinsicWidth() = size
+    override fun getIntrinsicHeight() = size
+    override fun draw(canvas: android.graphics.Canvas) {
+        if (bounds.isEmpty) return
+        val saved = canvas.save()
+        canvas.translate(bounds.left.toFloat(), bounds.top.toFloat())
+        canvas.scale(bounds.width() / 32f, bounds.height() / 32f)
+        paint.style = android.graphics.Paint.Style.FILL
+        paint.color = ink
+        canvas.drawRoundRect(4f, 4f, 31f, 31f, 3f, 3f, paint)
+        canvas.drawRoundRect(0.5f, 0.5f, 28.5f, 28.5f, 3f, 3f, paint)
+        paint.color = fill
+        canvas.drawRoundRect(2.5f, 2.5f, 26.5f, 26.5f, 1.5f, 1.5f, paint)
+        paint.color = ink
+        paint.strokeCap = android.graphics.Paint.Cap.SQUARE
+        when {
+            name.contains("lightning") || name.contains("thunder") -> {
+                val bolt = android.graphics.Path().apply {
+                    moveTo(16f, 4f); lineTo(6f, 16f); lineTo(13f, 16f)
+                    lineTo(11f, 25f); lineTo(24f, 11f); lineTo(16f, 11f); close()
+                }
+                canvas.drawPath(bolt, paint)
+            }
+            name == "dock_search" -> {
+                canvas.drawCircle(12f, 12f, 7.5f, paint)
+                paint.color = 0xFFFFFDF5.toInt()
+                canvas.drawCircle(12f, 12f, 4.5f, paint)
+                paint.color = ink
+                paint.strokeWidth = 4f
+                canvas.drawLine(17f, 17f, 23f, 23f, paint)
+            }
+            name == "dock_web" -> {
+                paint.style = android.graphics.Paint.Style.STROKE
+                paint.strokeWidth = 2.2f
+                canvas.drawCircle(14.5f, 14.5f, 9f, paint)
+                canvas.drawOval(10f, 5.5f, 19f, 23.5f, paint)
+                canvas.drawLine(5.5f, 14.5f, 23.5f, 14.5f, paint)
+                paint.style = android.graphics.Paint.Style.FILL
+            }
+            name == "contact_message" -> {
+                val bubble = android.graphics.Path().apply {
+                    moveTo(5f, 6f); lineTo(24f, 6f); lineTo(24f, 19f)
+                    lineTo(13f, 19f); lineTo(7f, 24f); lineTo(7f, 19f); lineTo(5f, 19f); close()
+                }
+                canvas.drawPath(bubble, paint)
+                paint.color = fill
+                canvas.drawRect(8f, 10f, 21f, 12f, paint)
+                canvas.drawRect(8f, 14f, 17f, 16f, paint)
+            }
+            else -> glyph?.let {
+                DrawableCompat.setTint(it, ink)
+                it.setBounds(3, 3, 26, 26)
+                it.draw(canvas)
+            }
+        }
+        canvas.restoreToCount(saved)
+    }
+    override fun setAlpha(alpha: Int) { paint.alpha = alpha; glyph?.alpha = alpha; invalidateSelf() }
+    override fun setColorFilter(colorFilter: android.graphics.ColorFilter?) { paint.colorFilter = colorFilter; invalidateSelf() }
+    @Deprecated("Deprecated in Android")
+    override fun getOpacity() = android.graphics.PixelFormat.TRANSLUCENT
+}
+
+/** Expressive tonal containers with distinct rounded silhouettes and substantial glyphs. */
+internal class MaterialExpressiveIconDrawable(context: Context, icon: Int, private val size: Int) : Drawable() {
+    private val glyph = AppCompatResources.getDrawable(context, icon)?.mutate()
+    private val name = context.resources.getResourceEntryName(icon)
+    private val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
+    private val thunder = name.contains("lightning") || name.contains("thunder")
+    private val search = name == "dock_search"
+    private val web = name == "dock_web"
+    private val green = name.contains("call") || name.contains("whatsapp")
+    private val red = name.contains("delete") || name.contains("uninstall")
+    private val fill = when {
+        thunder -> 0xFFD8E8AE.toInt()
+        search -> 0xFFDCCBFF.toInt()
+        web -> 0xFFBDE8F3.toInt()
+        green -> 0xFFBCEBCB.toInt()
+        red -> 0xFFFFDAD6.toInt()
+        else -> 0xFFFFDDBD.toInt()
+    }
+    private val ink = when {
+        thunder -> 0xFF263600.toInt()
+        search -> 0xFF302052.toInt()
+        web -> 0xFF003640.toInt()
+        green -> 0xFF153C28.toInt()
+        red -> 0xFF641D18.toInt()
+        else -> 0xFF4B2A12.toInt()
+    }
+    override fun getIntrinsicWidth() = size
+    override fun getIntrinsicHeight() = size
+    override fun draw(canvas: android.graphics.Canvas) {
+        if (bounds.isEmpty) return
+        val saved = canvas.save()
+        canvas.translate(bounds.left.toFloat(), bounds.top.toFloat())
+        canvas.scale(bounds.width() / 32f, bounds.height() / 32f)
+        paint.style = android.graphics.Paint.Style.FILL
+        paint.color = fill
+        when {
+            thunder -> {
+                val flower = android.graphics.Path()
+                for (n in 0..96) {
+                    val angle = n * Math.PI / 48
+                    val r = 13.2 + 1.6 * kotlin.math.cos(6 * angle)
+                    val x = (16 + r * kotlin.math.cos(angle)).toFloat()
+                    val y = (16 + r * kotlin.math.sin(angle)).toFloat()
+                    if (n == 0) flower.moveTo(x, y) else flower.lineTo(x, y)
+                }
+                flower.close()
+                canvas.drawPath(flower, paint)
+            }
+            search -> canvas.drawRoundRect(1f, 3f, 31f, 29f, 12f, 12f, paint)
+            web -> canvas.drawCircle(16f, 16f, 15f, paint)
+            else -> canvas.drawRoundRect(1f, 1f, 31f, 31f, 10f, 10f, paint)
+        }
+        paint.color = ink
+        paint.strokeCap = android.graphics.Paint.Cap.ROUND
+        paint.strokeJoin = android.graphics.Paint.Join.ROUND
+        when {
+            thunder -> {
+                val bolt = android.graphics.Path().apply {
+                    moveTo(17f, 5f); lineTo(8f, 18f); lineTo(15f, 18f)
+                    lineTo(14f, 27f); lineTo(24f, 13f); lineTo(17f, 13f); close()
+                }
+                canvas.drawPath(bolt, paint)
+            }
+            search -> {
+                paint.style = android.graphics.Paint.Style.STROKE
+                paint.strokeWidth = 3f
+                canvas.drawCircle(13.5f, 13.5f, 6.5f, paint)
+                canvas.drawLine(19f, 19f, 24f, 24f, paint)
+                paint.style = android.graphics.Paint.Style.FILL
+            }
+            web -> {
+                paint.style = android.graphics.Paint.Style.STROKE
+                paint.strokeWidth = 2f
+                canvas.drawCircle(16f, 16f, 9f, paint)
+                canvas.drawOval(11.5f, 7f, 20.5f, 25f, paint)
+                canvas.drawLine(7f, 16f, 25f, 16f, paint)
+                paint.style = android.graphics.Paint.Style.FILL
+            }
+            else -> glyph?.let {
+                DrawableCompat.setTint(it, ink)
+                it.setBounds(5, 5, 27, 27)
+                it.draw(canvas)
             }
         }
         canvas.restoreToCount(saved)

@@ -1,0 +1,64 @@
+<resources>
+    <string name="bolt_neo_brutalism" translatable="false">Neo Brutalism</string>
+
+    <!-- Warm paper, ink borders, lavender and acid yellow. -->
+    <style name="NeoBrutalismOverlay">
+        <item name="mainFontFamily">sans-serif-medium</item>
+        <item name="android:textColorPrimary">#171717</item>
+        <item name="android:textColorSecondary">#454545</item>
+        <item name="colorAccent">#FFDF56</item>
+        <item name="primaryColor">#171717</item>
+        <item name="primaryColorTrans50">#99454545</item>
+        <item name="primaryColorTrans80">#CC171717</item>
+        <item name="primaryInverseColor">#FFF9EA</item>
+        <item name="primaryColorInverseTrans90">#E6FFF9EA</item>
+        <item name="primaryColorInverseTrans80">#CCFFF9EA</item>
+        <item name="primaryColorInverseTrans50">#80FFF9EA</item>
+        <item name="primaryShadeColor">#C4AEFF</item>
+        <item name="primaryShadeDarkColor">#FFF9EA</item>
+        <item name="dialogShadeColor">#C4AEFF</item>
+
+        <item name="boltDockTopColor">#FFF9EA</item>
+        <item name="boltDockColor">#FFF9EA</item>
+        <item name="boltPanelColor">#FFF9EA</item>
+        <item name="boltPanelEndColor">#FFF9EA</item>
+        <item name="boltPanelOutlineColor">#171717</item>
+        <item name="boltPanelCornerRadius">5dp</item>
+        <item name="boltRowColor">#FFFDF5</item>
+        <item name="boltRowBottomColor">#FFFDF5</item>
+        <item name="boltRowOutlineColor">#171717</item>
+        <item name="boltSelectedRowColor">#FFDF56</item>
+        <item name="boltSelectedRowEndColor">#FFDF56</item>
+        <item name="boltSelectedRowOutlineColor">#171717</item>
+        <item name="boltSelectedRowOutlineWidth">2dp</item>
+        <item name="boltSelectedRowTextColor">#171717</item>
+        <item name="boltSelectedRowSecondaryColor">#454545</item>
+        <item name="boltSelectedTypoHintColor">#454545</item>
+        <item name="boltResultTextColor">#171717</item>
+        <item name="boltResultSecondaryColor">#454545</item>
+        <item name="boltResultActionColor">#171717</item>
+        <item name="boltSearchSectionColor">#171717</item>
+
+        <item name="boltDialogTopColor">#C4AEFF</item>
+        <item name="boltDialogBottomColor">#FFF9EA</item>
+        <item name="boltDialogOutlineColor">#171717</item>
+        <item name="boltPopupTopColor">?attr/boltDialogTopColor</item>
+        <item name="boltPopupBottomColor">?attr/boltDialogBottomColor</item>
+        <item name="boltPopupOutlineColor">?attr/boltDialogOutlineColor</item>
+        <item name="boltHomeMenuTextColor">#171717</item>
+        <item name="boltSettingsSurfaceColor">#FFF9EA</item>
+        <item name="boltSettingsCardColor">#C4AEFF</item>
+        <item name="boltSettingsCardBottomColor">#FFF9EA</item>
+        <item name="boltSettingsCardOutlineColor">#171717</item>
+        <item name="boltThunderDockColor">#FFDF56</item>
+        <item name="boltThunderPulseColor">#171717</item>
+        <item name="boltSearchCursorColor">#171717</item>
+        <item name="boltThunderCursorColor">#171717</item>
+        <item name="boltThunderMatchTextColor">#171717</item>
+        <item name="boltIconTileTopColor">#FFDF56</item>
+        <item name="boltIconTileBottomColor">#FFDF56</item>
+        <item name="boltIconTileOutlineColor">#171717</item>
+        <item name="boltIconTileGlyphColor">#171717</item>
+        <item name="boltSelectedRowCornerRadius">5dp</item>
+    </style>
+</resources>

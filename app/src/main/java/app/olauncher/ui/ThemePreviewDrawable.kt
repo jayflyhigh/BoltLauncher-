@@ -97,7 +97,7 @@ internal class ThemePreviewDrawable(context: Context, private val candidate: Pre
         },
         201, 112, 222, 133,
     ).apply {
-        if (candidate != Prefs.LauncherTheme.BLOCKBUSTER && candidate != Prefs.LauncherTheme.LIQUID_GLASS && candidate != Prefs.LauncherTheme.WINDOWS_XP) {
+        if (candidate != Prefs.LauncherTheme.MATERIAL_EXPRESSIVE && candidate != Prefs.LauncherTheme.NEO_BRUTALISM && candidate != Prefs.LauncherTheme.BLOCKBUSTER && candidate != Prefs.LauncherTheme.LIQUID_GLASS && candidate != Prefs.LauncherTheme.WINDOWS_XP) {
             this?.setTint(wallpaper?.accent ?: color(R.attr.boltResultActionColor))
         }
     }
@@ -236,6 +236,8 @@ internal class ThemePreviewDrawable(context: Context, private val candidate: Pre
 
     private fun icon(context: Context, resource: Int, left: Int, top: Int, right: Int, bottom: Int) =
         (if (isOcarinaPreview) OcarinaIconDrawable(context, resource, right - left)
+        else if (candidate == Prefs.LauncherTheme.MATERIAL_EXPRESSIVE) MaterialExpressiveIconDrawable(context, resource, right - left)
+        else if (candidate == Prefs.LauncherTheme.NEO_BRUTALISM) NeoBrutalismIconDrawable(context, resource, right - left)
         else if (candidate == Prefs.LauncherTheme.BLOCKBUSTER) BlockbusterIconDrawable(context, resource, right - left)
         else ContextCompat.getDrawable(context, resource)?.mutate())?.apply { setBounds(left, top, right, bottom) }
 
