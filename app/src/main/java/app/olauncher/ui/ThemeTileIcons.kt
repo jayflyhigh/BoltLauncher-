@@ -17,6 +17,14 @@ import app.olauncher.helper.getColorFromAttr
 import kotlin.math.roundToInt
 
 internal fun AppCompatImageButton.setThemeTileIcon(@DrawableRes icon: Int, compact: Boolean = false) {
+    if (Prefs(context).launcherTheme == Prefs.LauncherTheme.OCARINA) {
+        val size = ((if (compact) 32f else 40f) * resources.displayMetrics.density).roundToInt()
+        imageTintList = null
+        setPadding(0, 0, 0, 0)
+        scaleType = android.widget.ImageView.ScaleType.FIT_CENTER
+        setImageDrawable(OcarinaIconDrawable(context, icon, size))
+        return
+    }
     val glassShortcut = compact && Prefs(context).launcherTheme == Prefs.LauncherTheme.LIQUID_GLASS
     val smallTile = compact && !glassShortcut
     val tile = context.themeTileIcon(icon, if (smallTile) 24 else 32, glassShortcut) ?: return
@@ -28,6 +36,10 @@ internal fun AppCompatImageButton.setThemeTileIcon(@DrawableRes icon: Int, compa
 }
 
 internal fun AppCompatImageButton.setAppActionTileIcon(@DrawableRes icon: Int) {
+    if (Prefs(context).launcherTheme == Prefs.LauncherTheme.OCARINA) {
+        setThemeTileIcon(icon)
+        return
+    }
     val tile = context.themeTileIcon(icon, sizeDp = 36, appAction = true) ?: return
     val padding = (2 * resources.displayMetrics.density).roundToInt()
     setPadding(padding, 0, padding, 0)
@@ -35,7 +47,7 @@ internal fun AppCompatImageButton.setAppActionTileIcon(@DrawableRes icon: Int) {
 }
 
 internal fun AppCompatButton.setThemeTileIcon(@DrawableRes icon: Int) {
-    val tile = context.themeTileIcon(icon) ?: return
+    val tile = context.themeTileIcon(icon, sizeDp = if (Prefs(context).launcherTheme == Prefs.LauncherTheme.OCARINA) 40 else 32) ?: return
     setCompoundDrawablesRelativeWithIntrinsicBounds(tile, null, null, null)
 }
 
@@ -112,24 +124,19 @@ internal class OcarinaIconDrawable(
         val saved = canvas.save()
         canvas.translate(bounds.left.toFloat(), bounds.top.toFloat())
         canvas.scale(bounds.width() / 32f, bounds.height() / 32f)
-        paint.color = 0xFF17251C.toInt()
-        canvas.drawCircle(16f, 17f, 15f, paint)
+        // A thin inventory rim leaves nearly the entire tile available to the symbol.
         paint.color = 0xFF9C793B.toInt()
-        canvas.drawCircle(16f, 15.5f, 14.5f, paint)
-        paint.color = 0xFFF5D98A.toInt()
-        canvas.drawCircle(16f, 15f, 13f, paint)
-        paint.shader = android.graphics.LinearGradient(0f, 3f, 0f, 28f, top, bottom, android.graphics.Shader.TileMode.CLAMP)
-        canvas.drawCircle(16f, 15.5f, 11.8f, paint)
+        canvas.drawRoundRect(0.5f, 0.5f, 31.5f, 31.5f, 5f, 5f, paint)
+        paint.shader = android.graphics.LinearGradient(0f, 0f, 0f, 32f, top, bottom, android.graphics.Shader.TileMode.CLAMP)
+        canvas.drawRoundRect(1.5f, 1.5f, 30.5f, 30.5f, 4f, 4f, paint)
         paint.shader = null
-        paint.color = 0x55FFFFFF
-        canvas.drawOval(8f, 5f, 24f, 11f, paint)
         when {
             name.contains("lightning") || name.contains("thunder") -> {
                 // Three golden triangles, like a sacred inventory emblem.
                 paint.color = 0xFFFFE6A0.toInt()
-                for ((x, y) in arrayOf(16f to 7f, 11.5f to 15f, 20.5f to 15f)) {
+                for ((x, y) in arrayOf(16f to 2.5f, 9f to 14.5f, 23f to 14.5f)) {
                     val triangle = android.graphics.Path().apply {
-                        moveTo(x, y); lineTo(x - 4.5f, y + 8f); lineTo(x + 4.5f, y + 8f); close()
+                        moveTo(x, y); lineTo(x - 7f, y + 12f); lineTo(x + 7f, y + 12f); close()
                     }
                     canvas.drawPath(triangle, paint)
                 }
@@ -137,10 +144,10 @@ internal class OcarinaIconDrawable(
             else -> {
                 glyph?.let {
                     DrawableCompat.setTint(it, 0xFF243021.toInt())
-                    it.setBounds(8, 8, 24, 24)
+                    it.setBounds(2, 3, 30, 31)
                     it.draw(canvas)
                     DrawableCompat.setTint(it, 0xFFFFF1C7.toInt())
-                    it.setBounds(8, 7, 24, 23)
+                    it.setBounds(2, 2, 30, 30)
                     it.draw(canvas)
                 }
             }
