@@ -155,6 +155,18 @@ internal fun TextView.styleAliasBadge(color: Int, usesPresetColor: Boolean = fal
                 setStroke(stroke, ColorUtils.blendARGB(color, 0xFF75DDFF.toInt(), 0.58f))
             }
         }
+        Prefs.LauncherTheme.OCARINA -> {
+            val forest = 0xFF24483A.toInt()
+            val deepForest = 0xFF18382E.toInt()
+            background = GradientDrawable(
+                GradientDrawable.Orientation.TOP_BOTTOM,
+                intArrayOf(forest, deepForest),
+            ).apply {
+                cornerRadius = 8f * density
+                setStroke(stroke, 0xFFD8B65A.toInt())
+            }
+            setTextColor(0xFFF2E8C9.toInt())
+        }
         Prefs.LauncherTheme.SEATTLE_SEAHAWKS -> {
             background = GradientDrawable(
                 GradientDrawable.Orientation.TOP_BOTTOM,

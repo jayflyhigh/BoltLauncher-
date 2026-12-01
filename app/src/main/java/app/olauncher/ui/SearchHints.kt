@@ -33,6 +33,13 @@ internal data class SearchHints(
                 R.string.bolt_hint_liquid_thunder,
                 R.string.bolt_hint_liquid_rename,
             )
+            Prefs.LauncherTheme.OCARINA -> SearchHints(
+                R.string.bolt_ocarina_home_hint,
+                R.string.bolt_ocarina_search_hint,
+                R.string.bolt_ocarina_destination_hint,
+                R.string.bolt_ocarina_thunder_hint,
+                R.string.bolt_ocarina_rename_hint,
+            )
             Prefs.LauncherTheme.PALM_PILOT -> SearchHints(
                 R.string.bolt_hint_default_home,
                 R.string.bolt_hint_default_regular,

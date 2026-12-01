@@ -76,6 +76,7 @@ internal class ThemePreviewDrawable(context: Context, candidate: Prefs.LauncherT
     }
     private val paperRule = ContextCompat.getColor(context, R.color.bolt_notebook_rule)
     private val palmPilot = candidate == Prefs.LauncherTheme.PALM_PILOT
+    private val ocarina = candidate == Prefs.LauncherTheme.OCARINA
     private val paperNotebook = candidate == Prefs.LauncherTheme.PAPER_NOTEBOOK
     private val orchard = if (candidate == Prefs.LauncherTheme.COZY_QUEST) {
         ContextCompat.getDrawable(context, R.drawable.bolt_cozy_orchard)?.apply { setBounds(0, 0, 280, 152) }
@@ -103,6 +104,7 @@ internal class ThemePreviewDrawable(context: Context, candidate: Prefs.LauncherT
             Prefs.LauncherTheme.E_INK -> R.drawable.bolt_eink_lightning
             Prefs.LauncherTheme.LIQUID_GLASS -> R.drawable.liquid_glass_bolt
             Prefs.LauncherTheme.SEATTLE_SEAHAWKS -> R.drawable.seahawks_logo
+            Prefs.LauncherTheme.OCARINA -> R.drawable.bolt_search_lightning
             Prefs.LauncherTheme.WINDOWS_XP -> R.drawable.xp_lightning
             else -> R.drawable.bolt_search_lightning
         },
@@ -110,7 +112,7 @@ internal class ThemePreviewDrawable(context: Context, candidate: Prefs.LauncherT
     ).apply {
         val tint = when (candidate) {
             Prefs.LauncherTheme.DEFAULT, Prefs.LauncherTheme.WALLPAPER -> wallpaper?.accent ?: Color.WHITE
-            Prefs.LauncherTheme.E_INK, Prefs.LauncherTheme.PALM_PILOT, Prefs.LauncherTheme.PAPER_NOTEBOOK -> text
+            Prefs.LauncherTheme.E_INK, Prefs.LauncherTheme.PALM_PILOT, Prefs.LauncherTheme.PAPER_NOTEBOOK, Prefs.LauncherTheme.OCARINA -> text
             Prefs.LauncherTheme.WII_U -> color(R.attr.boltIconTileGlyphColor)
             else -> null
         }
@@ -145,7 +147,7 @@ internal class ThemePreviewDrawable(context: Context, candidate: Prefs.LauncherT
         fill(canvas, 10f, 14f, 270f, 49f, if (palmPilot) 2f else 9f, row, rowFill)
         fill(canvas, 10f, 55f, 270f, 95f, selectedRadius, selected, selectionFill)
         outline(canvas, 10.5f, 55.5f, 269.5f, 94.5f, selectedRadius, selectedOutline)
-        fill(canvas, 17f, 17f, 46f, 46f, if (palmPilot) 2f else 7f, ColorUtils.setAlphaComponent(text, 20))
+        fill(canvas, 17f, 17f, 46f, 46f, if (palmPilot) 2f else if (ocarina) 6f else 7f, ColorUtils.setAlphaComponent(text, 20))
         fill(canvas, 17f, 61f, 46f, 90f, if (palmPilot) 2f else 7f, ColorUtils.setAlphaComponent(selectedText, 28))
         resultIcon?.draw(canvas)
         matchIcon?.draw(canvas)
