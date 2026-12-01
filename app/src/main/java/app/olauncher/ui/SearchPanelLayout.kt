@@ -26,6 +26,8 @@ class SearchPanelLayout(context: Context, attrs: AttributeSet?) : FrameLayout(co
     private lateinit var moveModeHint: View
     private lateinit var dock: View
 
+    private val themePrefs = app.olauncher.data.Prefs(context)
+    private val surfaceOpacity = (255 * (100 - themePrefs.themeTransparency) / 100)
     private val wallpaperColors = WallpaperThemeColors.from(context)
     private val surface = wallpaperColors?.panel ?: context.getColorFromAttr(R.attr.boltPanelColor)
     private val surfaceEnd = wallpaperColors?.panelEnd ?: context.getColorFromAttr(R.attr.boltPanelEndColor)
@@ -207,7 +209,7 @@ class SearchPanelLayout(context: Context, attrs: AttributeSet?) : FrameLayout(co
         }
         visibleHeight = start
         animator = ValueAnimator.ofFloat(start, target).apply {
-            duration = LauncherMotion.MODE_DURATION
+            duration = if (themePrefs.launcherTheme == app.olauncher.data.Prefs.LauncherTheme.OCARINA) 280L else LauncherMotion.MODE_DURATION
             interpolator = LauncherMotion.settle
             addUpdateListener {
                 visibleHeight = it.animatedValue as Float
@@ -231,6 +233,7 @@ class SearchPanelLayout(context: Context, attrs: AttributeSet?) : FrameLayout(co
         }
         val save = canvas.save()
         canvas.clipPath(shape)
+        val surfaceLayer = if (surfaceOpacity < 255) canvas.saveLayerAlpha(bounds, surfaceOpacity) else -1
         if (panelTop < dockTop) {
             paint.color = if (panelGradient == null) surface else Color.WHITE
             paint.shader = panelGradient
@@ -265,10 +268,19 @@ class SearchPanelLayout(context: Context, attrs: AttributeSet?) : FrameLayout(co
             if (!paperNotebook && !eInk) paint.alpha = paint.alpha * dividerAlpha / 255
             canvas.drawRect(rowInset.toFloat(), dockTop, (width - rowInset).toFloat(), dockTop + stroke, paint)
         }
+        if (surfaceLayer != -1) canvas.restoreToCount(surfaceLayer)
         canvas.restoreToCount(save)
+        // Fade only result backgrounds, never their text or icons.
+        for (index in 0 until results.childCount) {
+            results.getChildAt(index).background?.let { if (it.alpha != surfaceOpacity) it.mutate().alpha = surfaceOpacity }
+        }
+        for (view in listOf(status, moveModeHint, rename, calculator)) {
+            view.background?.let { if (it.alpha != surfaceOpacity) it.mutate().alpha = surfaceOpacity }
+        }
         super.dispatchDraw(canvas)
 
         paint.color = outline
+        paint.alpha = paint.alpha * surfaceOpacity / 255
         paint.style = Paint.Style.STROKE
         paint.strokeWidth = stroke
         if (glassEdge == null) {
@@ -279,6 +291,7 @@ class SearchPanelLayout(context: Context, attrs: AttributeSet?) : FrameLayout(co
             canvas.translate(0f, panelTop + stroke / 2f)
             paint.color = Color.WHITE
             paint.shader = glassRim ?: glassEdge
+            paint.alpha = surfaceOpacity
             canvas.drawRoundRect(edgeBounds, radius - stroke / 2f, radius - stroke / 2f, paint)
             paint.shader = null
             canvas.restoreToCount(edgeSave)

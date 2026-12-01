@@ -1916,7 +1916,7 @@ class AppDrawerFragment : BaseFragment() {
 
     private fun styleHomeMenuRows(menu: DialogHomeSettingsBinding) {
         val menuRows = with(menu) {
-            listOf(appearance, launcherSettings, systemSettings, launcherTheme, setWallpaper, scanWallpaper, powerMenu)
+            listOf(appearance, launcherSettings, systemSettings, launcherTheme, transparency, setWallpaper, scanWallpaper, powerMenu)
         }
         val defaultMenuIcons = menuRows.map { it.compoundDrawablesRelative.copyOf() }
 
@@ -1999,6 +1999,7 @@ class AppDrawerFragment : BaseFragment() {
                 }
             }
             HomeMenuAction.THEME -> showThemePicker()
+            HomeMenuAction.TRANSPARENCY -> showTransparencyEditor()
             HomeMenuAction.SET_WALLPAPER -> {
                 val manager = WallpaperManager.getInstance(requireContext())
                 if (manager.isWallpaperSupported && manager.isSetWallpaperAllowed) {
@@ -2302,6 +2303,7 @@ class AppDrawerFragment : BaseFragment() {
             val wallpaperId = manager.setBitmap(wallpaper, destination, true, WallpaperManager.FLAG_SYSTEM)
             if (wallpaperId <= 0) return false
             Prefs(context).saveWallpaperCropSample(wallpaperId, WallpaperPalette.scanImage(source, crop))
+            TransparencyEditor.cacheWallpaper(context, wallpaper, wallpaperId)
             true
         } catch (_: IOException) {
             false
@@ -2403,6 +2405,25 @@ class AppDrawerFragment : BaseFragment() {
                 }
             }
             .show().applyWallpaperBackground()
+    }
+
+    private fun showTransparencyEditor() {
+        val context = requireContext()
+        val editor = TransparencyEditor(context, prefs)
+        AlertDialog.Builder(context)
+            .setTitle(R.string.bolt_transparency)
+            .setView(editor)
+            .setNegativeButton(android.R.string.cancel, null)
+            .setNeutralButton(R.string.bolt_transparency_reset, null)
+            .setPositiveButton(android.R.string.ok) { _, _ ->
+                if (prefs.themeTransparency != editor.transparency) {
+                    prefs.themeTransparency = editor.transparency
+                    requireActivity().recreate()
+                }
+            }
+            .show().applyWallpaperBackground().also { dialog ->
+                dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener { editor.reset() }
+            }
     }
 
     private fun showThemePicker() {

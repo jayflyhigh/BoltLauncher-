@@ -238,6 +238,10 @@ class Prefs(context: Context) {
         }
         set(value) = prefs.edit { putString("LAUNCHER_THEME", value.key) }
 
+    var themeTransparency: Int
+        get() = prefs.getInt("THEME_TRANSPARENCY_${launcherTheme.key}", 0).coerceIn(0, 100)
+        set(value) = prefs.edit { putInt("THEME_TRANSPARENCY_${launcherTheme.key}", value.coerceIn(0, 100)) }
+
     internal val wallpaperPalette: WallpaperPalette?
         get() {
             wallpaperSeed?.let { return WallpaperPalette.forColor(it) }

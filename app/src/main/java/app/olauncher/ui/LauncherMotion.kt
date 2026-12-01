@@ -117,8 +117,11 @@ internal object LauncherMotion {
                     play(slide(-44f * end, 0f), 235L, OvershootInterpolator(1.1f))
                 }
                 LauncherTheme.OCARINA -> {
-                    play(fade(0.18f), 260L, DecelerateInterpolator())
-                    play(slide(0f, 14f), 300L, OvershootInterpolator(1.15f))
+                    // Inventory-page style swing and unfurl, inspired by the N64 pause menu.
+                    play(fade(0.28f), 270L, DecelerateInterpolator())
+                    play(scale(0.78f, 0.55f, pivotY = 1f), 300L, DecelerateInterpolator(1.7f))
+                    play(RotateAnimation(-5f * end, 0f, center, 0.5f, center, 1f), 300L)
+                    play(slide(0f, 12f), 300L)
                 }
             }
         }
@@ -158,6 +161,14 @@ internal object LauncherMotion {
             view.isSelected = selected
         }
         if (!animate) background?.jumpToCurrentState()
+        if (changed && selected && animate && isEnabled(view.context) &&
+            app.olauncher.data.Prefs(view.context).launcherTheme == LauncherTheme.OCARINA) {
+            view.startAnimation(ScaleAnimation(0.97f, 1f, 0.97f, 1f,
+                Animation.RELATIVE_TO_SELF, 0.5f, Animation.RELATIVE_TO_SELF, 0.5f).apply {
+                duration = 170L
+                interpolator = DecelerateInterpolator()
+            })
+        }
     }
 
     fun configureResultPress(view: View) {

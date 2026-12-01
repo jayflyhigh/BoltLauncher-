@@ -196,4 +196,10 @@
     <string name="bolt_thunder_next_letter" translatable="false">Type %1$s</string>
     <string name="bolt_calculator_parentheses" translatable="false">Parentheses</string>
     <string name="bolt_calculator_percent" translatable="false">Percent</string>
+    <string name="bolt_transparency">Transparency</string>
+    <string name="bolt_transparency_percent">%1$d%% transparent</string>
+    <string name="bolt_transparency_home">Home</string>
+    <string name="bolt_transparency_search">Search results</string>
+    <string name="bolt_transparency_wallpaper_unavailable">Android does not allow access to this wallpaper image. Preview uses wallpaper colors instead.</string>
+    <string name="bolt_transparency_reset">Reset</string>
 </resources>
