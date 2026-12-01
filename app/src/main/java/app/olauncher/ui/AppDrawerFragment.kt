@@ -2303,7 +2303,6 @@ class AppDrawerFragment : BaseFragment() {
             val wallpaperId = manager.setBitmap(wallpaper, destination, true, WallpaperManager.FLAG_SYSTEM)
             if (wallpaperId <= 0) return false
             Prefs(context).saveWallpaperCropSample(wallpaperId, WallpaperPalette.scanImage(source, crop))
-            TransparencyEditor.cacheWallpaper(context, wallpaper, wallpaperId)
             true
         } catch (_: IOException) {
             false
@@ -2408,22 +2407,29 @@ class AppDrawerFragment : BaseFragment() {
     }
 
     private fun showTransparencyEditor() {
-        val context = requireContext()
-        val editor = TransparencyEditor(context, prefs)
-        AlertDialog.Builder(context)
-            .setTitle(R.string.bolt_transparency)
-            .setView(editor)
-            .setNegativeButton(android.R.string.cancel, null)
-            .setNeutralButton(R.string.bolt_transparency_reset, null)
-            .setPositiveButton(android.R.string.ok) { _, _ ->
-                if (prefs.themeTransparency != editor.transparency) {
-                    prefs.themeTransparency = editor.transparency
-                    requireActivity().recreate()
-                }
+        val activity = requireActivity()
+        val host = activity.findViewById<ViewGroup>(android.R.id.content)
+        val launcher = binding.root
+        val editor = TransparencyEditor(activity, prefs)
+        val back = object : androidx.activity.OnBackPressedCallback(true) {
+            override fun handleOnBackPressed() { editor.cancel() }
+        }
+        editor.onFinish = { apply ->
+            back.remove()
+            host.removeView(editor)
+            launcher.visibility = View.VISIBLE
+            if (apply && prefs.themeTransparency != editor.transparency) {
+                prefs.themeTransparency = editor.transparency
+                activity.recreate()
             }
-            .show().applyWallpaperBackground().also { dialog ->
-                dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener { editor.reset() }
-            }
+        }
+        binding.search.hideKeyboard()
+        launcher.visibility = View.INVISIBLE
+        host.addView(editor, ViewGroup.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT,
+        ))
+        activity.onBackPressedDispatcher.addCallback(viewLifecycleOwner, back)
+        editor.requestFocus()
     }
 
     private fun showThemePicker() {

@@ -1,77 +1,90 @@
 package app.olauncher.ui
 
-import android.app.WallpaperManager
 import android.content.Context
-import android.graphics.Bitmap
-import android.graphics.BitmapFactory
+import android.content.res.ColorStateList
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
-import android.graphics.Rect
-import android.graphics.RectF
-import android.graphics.drawable.Drawable
+import android.graphics.drawable.GradientDrawable
 import android.view.Gravity
 import android.view.View
+import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.SeekBar
 import android.widget.TextView
+import androidx.appcompat.widget.AppCompatButton
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import app.olauncher.R
 import app.olauncher.data.Prefs
-import java.io.File
 
-/** Two full-height previews; changes are local until the user confirms. */
-internal class TransparencyEditor(context: Context, private val prefs: Prefs) : LinearLayout(context) {
-    private val density = resources.displayMetrics.density
-    private fun dp(value: Int) = (value * density + 0.5f).toInt()
-    private val wallpaperManager = WallpaperManager.getInstance(context)
-    // Android may deny wallpaper reads even on older versions; never request broad storage access.
-    @android.annotation.SuppressLint("MissingPermission")
-    private fun readWallpaper(): Drawable? = runCatching {
-        @Suppress("DEPRECATION")
-        wallpaperManager.drawable
-    }.getOrNull()
-    private val wallpaper = readWallpaper()
-    private val cached: Bitmap? = if (wallpaper == null) runCatching {
-        val id = wallpaperManager.getWallpaperId(WallpaperManager.FLAG_SYSTEM)
-        BitmapFactory.decodeFile(File(context.cacheDir, "transparency-wallpaper-$id.jpg").path)
-    }.getOrNull() else null
-    private val fallback = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O_MR1) {
-        runCatching {
-            wallpaperManager.getWallpaperColors(WallpaperManager.FLAG_SYSTEM)?.primaryColor?.toArgb()
-        }.getOrNull() ?: Color.DKGRAY
-    } else Color.DKGRAY
-    private val home = PhonePreview(false)
-    private val search = PhonePreview(true)
-    private val amount = TextView(context)
-    private val slider = SeekBar(context)
+/** Transparent overlay in the launcher window. Android itself renders the wallpaper underneath. */
+internal class TransparencyEditor(context: Context, private val prefs: Prefs) : FrameLayout(context) {
+    private fun dp(value: Int) = (value * resources.displayMetrics.density + 0.5f).toInt()
     var transparency = prefs.themeTransparency
         private set
+    var onFinish: ((Boolean) -> Unit)? = null
+    private var expanded = false
+    private var bottomInset = 0
+    private val preview = ScreenPreview()
+    private val amount = TextView(context)
+    private val slider = SeekBar(context)
+    private val home = action(R.string.bolt_transparency_home) { expanded = false; refresh() }
+    private val search = action(R.string.bolt_transparency_search) { expanded = true; refresh() }
 
     init {
-        orientation = VERTICAL
-        setPadding(dp(16), dp(8), dp(16), dp(12))
-        val previews = LinearLayout(context).apply { orientation = HORIZONTAL }
-        listOf(home to R.string.bolt_transparency_home, search to R.string.bolt_transparency_search).forEach { (preview, label) ->
-            val column = LinearLayout(context).apply {
-                orientation = VERTICAL
-                gravity = Gravity.CENTER_HORIZONTAL
-                addView(TextView(context).apply { setText(label); gravity = Gravity.CENTER })
-                addView(preview, LayoutParams(LayoutParams.MATCH_PARENT, dp(240)))
+        isClickable = true
+        isFocusableInTouchMode = true
+        setBackgroundColor(Color.TRANSPARENT)
+        addView(preview, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
+        val controls = LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(12), dp(8), dp(12), dp(8))
+            background = GradientDrawable().apply {
+                setColor(0xF5202226.toInt())
+                cornerRadius = dp(20).toFloat()
             }
-            previews.addView(column, LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f).apply {
-                marginStart = dp(3); marginEnd = dp(3)
+            addView(TextView(context).apply {
+                setText(R.string.bolt_transparency)
+                setTextColor(Color.WHITE)
+                textSize = 18f
+                gravity = Gravity.CENTER
+            })
+            addView(LinearLayout(context).apply {
+                orientation = LinearLayout.HORIZONTAL
+                addView(home, LinearLayout.LayoutParams(0, dp(44), 1f))
+                addView(search, LinearLayout.LayoutParams(0, dp(44), 1f))
+            })
+            amount.gravity = Gravity.CENTER
+            amount.setTextColor(Color.WHITE)
+            addView(amount)
+            slider.max = 100
+            slider.progress = transparency
+            slider.progressTintList = ColorStateList.valueOf(0xFFFFCC44.toInt())
+            slider.thumbTintList = ColorStateList.valueOf(0xFFFFCC44.toInt())
+            addView(slider, LinearLayout.LayoutParams(LayoutParams.MATCH_PARENT, dp(40)))
+            addView(LinearLayout(context).apply {
+                orientation = LinearLayout.HORIZONTAL
+                addView(action(android.R.string.cancel) { cancel() }, LinearLayout.LayoutParams(0, dp(44), 1f))
+                addView(action(R.string.bolt_transparency_reset) { slider.progress = 0 }, LinearLayout.LayoutParams(0, dp(44), 1f))
+                addView(action(R.string.bolt_transparency_apply) { finish(true) }, LinearLayout.LayoutParams(0, dp(44), 1f))
             })
         }
-        addView(previews, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
-        if (wallpaper == null && cached == null) addView(TextView(context).apply {
-            setText(R.string.bolt_transparency_wallpaper_unavailable)
-            textSize = 12f
-        })
-        amount.gravity = Gravity.CENTER
-        addView(amount)
-        slider.max = 100
-        slider.progress = transparency
-        addView(slider, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
+        val controlParams = LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT, Gravity.TOP).apply {
+            setMargins(dp(12), dp(12), dp(12), 0)
+        }
+        addView(controls, controlParams)
+        ViewCompat.setOnApplyWindowInsetsListener(this) { _, insets ->
+            val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
+            controlParams.topMargin = bars.top + dp(12)
+            controlParams.leftMargin = bars.left + dp(12)
+            controlParams.rightMargin = bars.right + dp(12)
+            controls.layoutParams = controlParams
+            bottomInset = bars.bottom
+            preview.invalidate()
+            insets
+        }
+        ViewCompat.requestApplyInsets(this)
         slider.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
             override fun onProgressChanged(seekBar: SeekBar?, progress: Int, fromUser: Boolean) {
                 transparency = progress
@@ -83,90 +96,71 @@ internal class TransparencyEditor(context: Context, private val prefs: Prefs) : 
         refresh()
     }
 
-    fun reset() { slider.progress = 0 }
-    private fun refresh() {
-        amount.text = context.getString(R.string.bolt_transparency_percent, transparency)
-        home.invalidate()
-        search.invalidate()
+    private fun action(label: Int, click: () -> Unit) = AppCompatButton(context).apply {
+        setText(label)
+        isAllCaps = false
+        textSize = 13f
+        minWidth = 0
+        minimumWidth = 0
+        setPadding(dp(4), 0, dp(4), 0)
+        setTextColor(Color.WHITE)
+        backgroundTintList = ColorStateList.valueOf(0xFF383B40.toInt())
+        setOnClickListener { click() }
     }
 
-    private inner class PhonePreview(private val expanded: Boolean) : View(context) {
+    fun cancel() = finish(false)
+    private fun finish(apply: Boolean) {
+        val callback = onFinish
+        onFinish = null
+        callback?.invoke(apply)
+    }
+    private fun refresh() {
+        amount.text = context.getString(R.string.bolt_transparency_percent, transparency)
+        home.backgroundTintList = ColorStateList.valueOf(if (!expanded) 0xFF76602C.toInt() else 0xFF383B40.toInt())
+        search.backgroundTintList = ColorStateList.valueOf(if (expanded) 0xFF76602C.toInt() else 0xFF383B40.toInt())
+        preview.invalidate()
+    }
+
+    private inner class ScreenPreview : View(context) {
         private val panel = ThemePreviewDrawable(context, prefs.launcherTheme).apply { showBackdrop = false }
-        private val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
+        private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+        private val keys = listOf("QWERTYUIOP", "ASDFGHJKL", "ZXCVBNM")
         override fun onDraw(canvas: Canvas) {
             super.onDraw(canvas)
-            val metrics = resources.displayMetrics
-            val ratio = metrics.widthPixels.toFloat() / metrics.heightPixels.coerceAtLeast(1)
-            val w = minOf(width.toFloat(), height * ratio)
-            val h = minOf(height.toFloat(), w / ratio)
-            val left = (width - w) / 2
-            val top = (height - h) / 2
-            val save = canvas.save()
-            canvas.translate(left, top)
-            canvas.clipRect(0f, 0f, w, h)
-            canvas.drawColor(fallback)
-            if (wallpaper != null) {
-                val iw = wallpaper.intrinsicWidth.coerceAtLeast(1)
-                val ih = wallpaper.intrinsicHeight.coerceAtLeast(1)
-                val scale = maxOf(w / iw, h / ih)
-                val dw = iw * scale; val dh = ih * scale
-                wallpaper.setBounds(((w-dw)/2).toInt(), ((h-dh)/2).toInt(),
-                    ((w+dw)/2).toInt(), ((h+dh)/2).toInt())
-                wallpaper.draw(canvas)
-            } else cached?.let { bitmap ->
-                val scale = maxOf(w / bitmap.width, h / bitmap.height)
-                val dw = bitmap.width * scale; val dh = bitmap.height * scale
-                canvas.drawBitmap(bitmap, null, RectF((w-dw)/2,(h-dh)/2,(w+dw)/2,(h+dh)/2), paint)
-            }
-            val keyboardHeight = if (expanded) h * 0.32f else 0f
-            val bottom = h - keyboardHeight - w * 0.035f
-            val panelWidth = w * 0.94f
+            // Never paint a backdrop here: transparent pixels reveal the actual system wallpaper.
+            val w = width.toFloat()
+            val h = (height - bottomInset).coerceAtLeast(0).toFloat()
+            val keyboardHeight = if (expanded) minOf(h * 0.32f, dp(280).toFloat()) else 0f
+            val bottom = h - keyboardHeight - dp(8)
+            val panelWidth = (w - dp(24)).coerceAtLeast(1f)
             val panelHeight = panelWidth * 152f / 280f
             val panelTop = bottom - panelHeight
             panel.transparency = transparency
-            panel.setBounds((w*0.03f).toInt(), panelTop.toInt(), (w*0.97f).toInt(), bottom.toInt())
+            panel.setBounds(dp(12), panelTop.toInt(), (w-dp(12)).toInt(), bottom.toInt())
             val clip = canvas.save()
             if (!expanded) canvas.clipRect(0f, panelTop + panelHeight * 100f / 152f, w, bottom)
             panel.draw(canvas)
             canvas.restoreToCount(clip)
-            if (expanded) {
-                paint.color = 0xDD202124.toInt()
-                canvas.drawRect(0f, h-keyboardHeight, w, h, paint)
-                val keys = listOf("QWERTYUIOP", "ASDFGHJKL", "ZXCVBNM")
-                keys.forEachIndexed { row, line ->
-                    val kw = w / 10.5f
-                    val kh = keyboardHeight / 4.5f
-                    val start = (w - line.length * kw) / 2
-                    line.forEachIndexed { col, char ->
-                        val x = start + col * kw
-                        val y = h-keyboardHeight + row * kh + kh * 0.15f
-                        paint.color = 0xFF55565A.toInt()
-                        canvas.drawRoundRect(x+1,y,x+kw-1,y+kh-2,2f,2f,paint)
-                        paint.color = Color.WHITE
-                        paint.textSize = kw * 0.45f
-                        paint.textAlign = Paint.Align.CENTER
-                        canvas.drawText(char.toString(),x+kw/2,y+kh*0.63f,paint)
-                    }
+            if (!expanded) return
+            paint.color = 0xFF202124.toInt()
+            canvas.drawRect(0f, h-keyboardHeight, w, height.toFloat(), paint)
+            keys.forEachIndexed { row, line ->
+                val kw = w / 10.5f
+                val kh = keyboardHeight / 4.5f
+                val start = (w - line.length * kw) / 2
+                line.forEachIndexed { col, char ->
+                    val x = start + col * kw
+                    val y = h-keyboardHeight + row * kh + kh * 0.15f
+                    paint.color = 0xFF55565A.toInt()
+                    canvas.drawRoundRect(x+dp(2),y,x+kw-dp(2),y+kh-dp(4),dp(5).toFloat(),dp(5).toFloat(),paint)
+                    paint.color = Color.WHITE
+                    paint.textSize = kw * 0.45f
+                    paint.textAlign = Paint.Align.CENTER
+                    canvas.drawText(char.toString(),x+kw/2,y+kh*0.63f,paint)
                 }
-                paint.color = 0xFF55565A.toInt()
-                canvas.drawRoundRect(w*0.24f,h-keyboardHeight*0.22f,w*0.76f,h-keyboardHeight*0.05f,3f,3f,paint)
             }
-            canvas.restoreToCount(save)
-        }
-    }
-
-    companion object {
-        fun cacheWallpaper(context: Context, bitmap: Bitmap, id: Int) {
-            runCatching {
-                context.cacheDir.listFiles()?.filter { it.name.startsWith("transparency-wallpaper-") }?.forEach { it.delete() }
-                val scale = minOf(1f, 720f / bitmap.width)
-                val small = Bitmap.createScaledBitmap(bitmap, (bitmap.width*scale).toInt().coerceAtLeast(1),
-                    (bitmap.height*scale).toInt().coerceAtLeast(1), true)
-                File(context.cacheDir, "transparency-wallpaper-$id.jpg").outputStream().use {
-                    small.compress(Bitmap.CompressFormat.JPEG, 90, it)
-                }
-                if (small !== bitmap) small.recycle()
-            }
+            paint.color = 0xFF55565A.toInt()
+            canvas.drawRoundRect(w*0.24f,h-keyboardHeight*0.22f,w*0.76f,h-keyboardHeight*0.05f,dp(5).toFloat(),dp(5).toFloat(),paint)
         }
     }
 }

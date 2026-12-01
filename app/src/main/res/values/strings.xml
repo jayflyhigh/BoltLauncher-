@@ -200,6 +200,6 @@
     <string name="bolt_transparency_percent" translatable="false">%1$d%% transparent</string>
     <string name="bolt_transparency_home" translatable="false">Home</string>
     <string name="bolt_transparency_search" translatable="false">Search results</string>
-    <string name="bolt_transparency_wallpaper_unavailable" translatable="false">Android does not allow access to this wallpaper image. Preview uses wallpaper colors instead.</string>
     <string name="bolt_transparency_reset" translatable="false">Reset</string>
+    <string name="bolt_transparency_apply" translatable="false">Apply</string>
 </resources>
