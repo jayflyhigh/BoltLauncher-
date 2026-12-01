@@ -17,6 +17,14 @@ import app.olauncher.helper.getColorFromAttr
 import kotlin.math.roundToInt
 
 internal fun AppCompatImageButton.setThemeTileIcon(@DrawableRes icon: Int, compact: Boolean = false) {
+    if (Prefs(context).launcherTheme == Prefs.LauncherTheme.OCARINA) {
+        val size = ((if (compact) 24f else 30f) * resources.displayMetrics.density).roundToInt()
+        imageTintList = null
+        setPadding(0, 0, 0, 0)
+        scaleType = android.widget.ImageView.ScaleType.CENTER_INSIDE
+        setImageDrawable(OcarinaIconDrawable(context, icon, size))
+        return
+    }
     val glassShortcut = compact && Prefs(context).launcherTheme == Prefs.LauncherTheme.LIQUID_GLASS
     val smallTile = compact && !glassShortcut
     val tile = context.themeTileIcon(icon, if (smallTile) 24 else 32, glassShortcut) ?: return
@@ -28,6 +36,10 @@ internal fun AppCompatImageButton.setThemeTileIcon(@DrawableRes icon: Int, compa
 }
 
 internal fun AppCompatImageButton.setAppActionTileIcon(@DrawableRes icon: Int) {
+    if (Prefs(context).launcherTheme == Prefs.LauncherTheme.OCARINA) {
+        setThemeTileIcon(icon)
+        return
+    }
     val tile = context.themeTileIcon(icon, sizeDp = 36, appAction = true) ?: return
     val padding = (2 * resources.displayMetrics.density).roundToInt()
     setPadding(padding, 0, padding, 0)
@@ -35,7 +47,7 @@ internal fun AppCompatImageButton.setAppActionTileIcon(@DrawableRes icon: Int) {
 }
 
 internal fun AppCompatButton.setThemeTileIcon(@DrawableRes icon: Int) {
-    val tile = context.themeTileIcon(icon) ?: return
+    val tile = context.themeTileIcon(icon, sizeDp = if (Prefs(context).launcherTheme == Prefs.LauncherTheme.OCARINA) 30 else 32) ?: return
     setCompoundDrawablesRelativeWithIntrinsicBounds(tile, null, null, null)
 }
 
@@ -48,6 +60,9 @@ private fun Context.themeTileIcon(
     val prefs = Prefs(this)
     val density = resources.displayMetrics.density
     val size = (sizeDp * density).roundToInt()
+    if (prefs.launcherTheme == Prefs.LauncherTheme.OCARINA) {
+        return OcarinaIconDrawable(this, icon, size)
+    }
     val glyph = AppCompatResources.getDrawable(this, icon)?.mutate() ?: return null
     val inset = if (appAction) 3f / sizeDp else 0.125f
     val glassFrame = if (prefs.launcherTheme == Prefs.LauncherTheme.LIQUID_GLASS) {
@@ -76,4 +91,71 @@ private fun Context.themeTileIcon(
         setLayerSize(1, 0, 0)
         setLayerGravity(1, Gravity.FILL)
     }
+}
+
+/** N64 inventory-inspired medallions with individually colored, readable action glyphs. */
+internal class OcarinaIconDrawable(
+    context: Context,
+    icon: Int,
+    private val size: Int,
+) : Drawable() {
+    private val glyph = AppCompatResources.getDrawable(context, icon)?.mutate()
+    private val name = context.resources.getResourceEntryName(icon)
+    private val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
+    private val blue = name.contains("search") || name.contains("web") || name.contains("message")
+    private val red = name.contains("delete") || name.contains("uninstall") || name.contains("close")
+    private val green = name.contains("call") || name.contains("whatsapp") || name.contains("contact")
+    private val top = when {
+        red -> 0xFFC95A42.toInt()
+        blue -> 0xFF609AD1.toInt()
+        green -> 0xFF77A65B.toInt()
+        else -> 0xFFD8B65A.toInt()
+    }
+    private val bottom = when {
+        red -> 0xFF702D25.toInt()
+        blue -> 0xFF244B83.toInt()
+        green -> 0xFF285239.toInt()
+        else -> 0xFF8D6227.toInt()
+    }
+    override fun getIntrinsicWidth() = size
+    override fun getIntrinsicHeight() = size
+    override fun draw(canvas: android.graphics.Canvas) {
+        if (bounds.isEmpty) return
+        val saved = canvas.save()
+        canvas.translate(bounds.left.toFloat(), bounds.top.toFloat())
+        canvas.scale(bounds.width() / 32f, bounds.height() / 32f)
+        // A thin inventory rim leaves nearly the entire tile available to the symbol.
+        paint.color = 0xFF9C793B.toInt()
+        canvas.drawRoundRect(0.5f, 0.5f, 31.5f, 31.5f, 5f, 5f, paint)
+        paint.shader = android.graphics.LinearGradient(0f, 0f, 0f, 32f, top, bottom, android.graphics.Shader.TileMode.CLAMP)
+        canvas.drawRoundRect(1.5f, 1.5f, 30.5f, 30.5f, 4f, 4f, paint)
+        paint.shader = null
+        when {
+            name.contains("lightning") || name.contains("thunder") -> {
+                // Three golden triangles, like a sacred inventory emblem.
+                paint.color = 0xFFFFE6A0.toInt()
+                for ((x, y) in arrayOf(16f to 2.5f, 9f to 14.5f, 23f to 14.5f)) {
+                    val triangle = android.graphics.Path().apply {
+                        moveTo(x, y); lineTo(x - 7f, y + 12f); lineTo(x + 7f, y + 12f); close()
+                    }
+                    canvas.drawPath(triangle, paint)
+                }
+            }
+            else -> {
+                glyph?.let {
+                    DrawableCompat.setTint(it, 0xFF243021.toInt())
+                    it.setBounds(2, 3, 30, 31)
+                    it.draw(canvas)
+                    DrawableCompat.setTint(it, 0xFFFFF1C7.toInt())
+                    it.setBounds(2, 2, 30, 30)
+                    it.draw(canvas)
+                }
+            }
+        }
+        canvas.restoreToCount(saved)
+    }
+    override fun setAlpha(alpha: Int) { paint.alpha = alpha; invalidateSelf() }
+    override fun setColorFilter(colorFilter: android.graphics.ColorFilter?) { paint.colorFilter = colorFilter; invalidateSelf() }
+    @Deprecated("Deprecated in Android")
+    override fun getOpacity() = android.graphics.PixelFormat.TRANSLUCENT
 }
