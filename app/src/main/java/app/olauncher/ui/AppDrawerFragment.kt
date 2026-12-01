@@ -442,7 +442,13 @@ class AppDrawerFragment : BaseFragment() {
     }
 
     private fun ImageView.fitDockIcon(defaultIcon: Int) {
-        if (prefs.launcherTheme == Prefs.LauncherTheme.OCARINA || prefs.launcherTheme == Prefs.LauncherTheme.BLOCKBUSTER) {
+        if (prefs.launcherTheme == Prefs.LauncherTheme.BLOCKBUSTER) {
+            val inset = (2f * resources.displayMetrics.density).toInt()
+            setPadding(inset, inset, inset, inset)
+            scaleType = ImageView.ScaleType.CENTER_INSIDE
+            return
+        }
+        if (prefs.launcherTheme == Prefs.LauncherTheme.OCARINA) {
             setPadding(0, 0, 0, 0)
             scaleType = ImageView.ScaleType.CENTER_INSIDE
             return

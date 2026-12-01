@@ -21,7 +21,7 @@ internal fun AppCompatImageButton.setThemeTileIcon(@DrawableRes icon: Int, compa
         imageTintList = null
         setPadding(0, 0, 0, 0)
         scaleType = android.widget.ImageView.ScaleType.CENTER_INSIDE
-        setImageDrawable(BlockbusterIconDrawable(context, icon, ((if (compact) 26f else 32f) * resources.displayMetrics.density).roundToInt()))
+        setImageDrawable(BlockbusterIconDrawable(context, icon, ((if (compact) 28f else 32f) * resources.displayMetrics.density).roundToInt()))
         return
     }
     if (Prefs(context).launcherTheme == Prefs.LauncherTheme.OCARINA) {
@@ -168,11 +168,14 @@ internal class OcarinaIconDrawable(
     override fun getOpacity() = android.graphics.PixelFormat.TRANSLUCENT
 }
 
-/** Rental ticket frames and a VHS play key, with familiar action symbols retained. */
+/** Bold VHS cover art: full-size silhouettes instead of miniature ticket artwork. */
 internal class BlockbusterIconDrawable(context: Context, icon: Int, private val size: Int) : Drawable() {
     private val glyph = AppCompatResources.getDrawable(context, icon)?.mutate()
     private val name = context.resources.getResourceEntryName(icon)
     private val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
+    private val blue = 0xFF08266C.toInt()
+    private val yellow = 0xFFFFD526.toInt()
+    private val white = 0xFFFFFFFF.toInt()
     override fun getIntrinsicWidth() = size
     override fun getIntrinsicHeight() = size
     override fun draw(canvas: android.graphics.Canvas) {
@@ -180,59 +183,59 @@ internal class BlockbusterIconDrawable(context: Context, icon: Int, private val 
         val saved = canvas.save()
         canvas.translate(bounds.left.toFloat(), bounds.top.toFloat())
         canvas.scale(bounds.width() / 32f, bounds.height() / 32f)
-        val ticket = android.graphics.Path().apply {
-            moveTo(2f, 5f); lineTo(30f, 5f); lineTo(30f, 12f)
-            quadTo(24f, 16f, 30f, 20f); lineTo(30f, 27f)
-            lineTo(2f, 27f); lineTo(2f, 20f); quadTo(8f, 16f, 2f, 12f); close()
-        }
-        paint.color = 0xFFFFD526.toInt()
-        canvas.drawPath(ticket, paint)
-        paint.color = 0xFF08266C.toInt()
-        if (name.contains("lightning") || name.contains("thunder")) {
-            canvas.drawRoundRect(6f, 9f, 26f, 23f, 2f, 2f, paint)
-            paint.color = 0xFFFFD526.toInt()
-            canvas.drawCircle(10f, 13f, 2f, paint)
-            canvas.drawCircle(22f, 13f, 2f, paint)
-            val play = android.graphics.Path().apply {
-                moveTo(14f, 12f); lineTo(21f, 16f); lineTo(14f, 20f); close()
+        paint.style = android.graphics.Paint.Style.FILL
+        // A blue VHS rental case with a thin yellow edge, no tiny interior decoration.
+        paint.color = yellow
+        canvas.drawRoundRect(1f, 1f, 31f, 31f, 4f, 4f, paint)
+        paint.color = blue
+        canvas.drawRoundRect(2.5f, 2.5f, 29.5f, 29.5f, 3f, 3f, paint)
+        paint.color = yellow
+        when {
+            name.contains("lightning") || name.contains("thunder") -> {
+                canvas.drawRoundRect(4.5f, 8f, 27.5f, 24f, 2.5f, 2.5f, paint)
+                paint.color = blue
+                canvas.drawRoundRect(7f, 10f, 25f, 17f, 2f, 2f, paint)
+                paint.color = white
+                canvas.drawCircle(10.5f, 13.5f, 2.5f, paint)
+                canvas.drawCircle(21.5f, 13.5f, 2.5f, paint)
+                paint.color = blue
+                val play = android.graphics.Path().apply {
+                    moveTo(13f, 18f); lineTo(20f, 21f); lineTo(13f, 24f); close()
+                }
+                canvas.drawPath(play, paint)
             }
-            canvas.drawPath(play, paint)
-        } else if (name == "dock_search") {
-            // Video-store shelf: three VHS spines and a magnifier.
-            canvas.drawRect(6f, 8f, 10f, 23f, paint)
-            canvas.drawRect(11f, 8f, 15f, 23f, paint)
-            canvas.drawRect(16f, 8f, 20f, 23f, paint)
-            paint.color = 0xFFFFD526.toInt()
-            for (x in listOf(7f, 12f, 17f)) canvas.drawRect(x, 11f, x + 2f, 15f, paint)
-            paint.color = 0xFF08266C.toInt()
-            canvas.drawCircle(22f, 18f, 6f, paint)
-            paint.color = 0xFFFFD526.toInt()
-            canvas.drawCircle(22f, 18f, 3.5f, paint)
-            paint.color = 0xFF08266C.toInt()
-            paint.strokeWidth = 3f
-            canvas.drawLine(25f, 22f, 29f, 26f, paint)
-        } else if (name == "dock_web") {
-            // CRT television with antenna and a globe on the screen.
-            paint.strokeWidth = 1.8f
-            canvas.drawLine(11f, 5f, 16f, 10f, paint)
-            canvas.drawLine(21f, 5f, 16f, 10f, paint)
-            canvas.drawRoundRect(5f, 9f, 27f, 24f, 3f, 3f, paint)
-            paint.color = 0xFFFFD526.toInt()
-            canvas.drawRoundRect(7f, 11f, 22f, 22f, 2f, 2f, paint)
-            canvas.drawCircle(24.5f, 13f, 1f, paint)
-            canvas.drawCircle(24.5f, 17f, 1f, paint)
-            paint.color = 0xFF08266C.toInt()
-            paint.style = android.graphics.Paint.Style.STROKE
-            paint.strokeWidth = 1f
-            canvas.drawCircle(14.5f, 16.5f, 4.5f, paint)
-            canvas.drawOval(12.5f, 12f, 16.5f, 21f, paint)
-            canvas.drawLine(10f, 16.5f, 19f, 16.5f, paint)
-            paint.style = android.graphics.Paint.Style.FILL
-        } else {
-            glyph?.let {
-                DrawableCompat.setTint(it, 0xFF08266C.toInt())
-                it.setBounds(7, 7, 25, 25)
-                it.draw(canvas)
+            name == "dock_search" -> {
+                // Oversized magnifier on a movie-cover sleeve.
+                canvas.drawRoundRect(5f, 5f, 22f, 26f, 2f, 2f, paint)
+                paint.color = blue
+                canvas.drawRect(8f, 8f, 19f, 11f, paint)
+                paint.color = white
+                paint.strokeWidth = 3.5f
+                paint.strokeCap = android.graphics.Paint.Cap.ROUND
+                canvas.drawLine(22f, 21f, 27f, 26f, paint)
+                canvas.drawCircle(17.5f, 16.5f, 8f, paint)
+                paint.color = blue
+                canvas.drawCircle(17.5f, 16.5f, 4.5f, paint)
+            }
+            name == "dock_web" -> {
+                // Large retro television screen with a simple globe.
+                canvas.drawRoundRect(4f, 6f, 28f, 26f, 4f, 4f, paint)
+                paint.color = blue
+                canvas.drawRoundRect(6.5f, 8.5f, 25.5f, 23.5f, 3f, 3f, paint)
+                paint.color = white
+                paint.style = android.graphics.Paint.Style.STROKE
+                paint.strokeWidth = 1.8f
+                canvas.drawCircle(16f, 16f, 6f, paint)
+                canvas.drawOval(13f, 10f, 19f, 22f, paint)
+                canvas.drawLine(10f, 16f, 22f, 16f, paint)
+                paint.style = android.graphics.Paint.Style.FILL
+            }
+            else -> {
+                glyph?.let {
+                    DrawableCompat.setTint(it, yellow)
+                    it.setBounds(3, 3, 29, 29)
+                    it.draw(canvas)
+                }
             }
         }
         canvas.restoreToCount(saved)
