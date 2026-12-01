@@ -18,10 +18,10 @@ import kotlin.math.roundToInt
 
 internal fun AppCompatImageButton.setThemeTileIcon(@DrawableRes icon: Int, compact: Boolean = false) {
     if (Prefs(context).launcherTheme == Prefs.LauncherTheme.OCARINA) {
-        val size = ((if (compact) 32f else 40f) * resources.displayMetrics.density).roundToInt()
+        val size = ((if (compact) 24f else 30f) * resources.displayMetrics.density).roundToInt()
         imageTintList = null
         setPadding(0, 0, 0, 0)
-        scaleType = android.widget.ImageView.ScaleType.FIT_CENTER
+        scaleType = android.widget.ImageView.ScaleType.CENTER_INSIDE
         setImageDrawable(OcarinaIconDrawable(context, icon, size))
         return
     }
@@ -47,7 +47,7 @@ internal fun AppCompatImageButton.setAppActionTileIcon(@DrawableRes icon: Int) {
 }
 
 internal fun AppCompatButton.setThemeTileIcon(@DrawableRes icon: Int) {
-    val tile = context.themeTileIcon(icon, sizeDp = if (Prefs(context).launcherTheme == Prefs.LauncherTheme.OCARINA) 40 else 32) ?: return
+    val tile = context.themeTileIcon(icon, sizeDp = if (Prefs(context).launcherTheme == Prefs.LauncherTheme.OCARINA) 30 else 32) ?: return
     setCompoundDrawablesRelativeWithIntrinsicBounds(tile, null, null, null)
 }
 
