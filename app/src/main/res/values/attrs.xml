@@ -37,6 +37,7 @@
     <attr name="boltSettingsCardBottomColor" format="color" />
     <attr name="boltGlassTopEdgeColor" format="color" />
     <attr name="boltSelectedRowCornerRadius" format="dimension" />
+    <attr name="boltNormalRowCornerRadius" format="dimension" />
     <attr name="boltSelectedRowColor" format="color" />
     <attr name="boltSelectedRowOutlineWidth" format="dimension" />
     <attr name="boltSelectedRowOutlineColor" format="color" />

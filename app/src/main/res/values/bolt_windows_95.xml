@@ -59,6 +59,7 @@
         <item name="boltIconTileBottomColor">#D4D0C8</item>
         <item name="boltIconTileOutlineColor">#000000</item>
         <item name="boltIconTileGlyphColor">#000000</item>
+        <item name="boltNormalRowCornerRadius">0dp</item>
         <item name="boltSelectedRowCornerRadius">0dp</item>
     </style>
 </resources>
