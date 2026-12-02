@@ -52,6 +52,7 @@ class SearchPanelLayout(context: Context, attrs: AttributeSet?) : FrameLayout(co
     private var dockHighlightHeight = 0
     private val dockGap = resources.getDimensionPixelSize(R.dimen.bolt_result_dock_gap)
     private val rowInset = resources.getDimensionPixelSize(R.dimen.bolt_search_results_inset)
+    private val windows95 = themePrefs.launcherTheme == app.olauncher.data.Prefs.LauncherTheme.WINDOWS_95
     private val neoBrutalism = themePrefs.launcherTheme == app.olauncher.data.Prefs.LauncherTheme.NEO_BRUTALISM
     private val stroke = resources.displayMetrics.density * (if (neoBrutalism) 2f else 1f)
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
@@ -298,8 +299,17 @@ class SearchPanelLayout(context: Context, attrs: AttributeSet?) : FrameLayout(co
         paint.alpha = paint.alpha * surfaceOpacity / 255
         paint.style = Paint.Style.STROKE
         paint.strokeWidth = stroke
-        if (glassEdge == null) {
-            canvas.drawRoundRect(edgeBounds, radius - stroke / 2f, radius - stroke / 2f, paint)
+        if (windows95) {
+            paint.color = Color.WHITE
+            paint.alpha = surfaceOpacity
+            canvas.drawLine(edgeBounds.left, edgeBounds.top, edgeBounds.right, edgeBounds.top, paint)
+            canvas.drawLine(edgeBounds.left, edgeBounds.top, edgeBounds.left, edgeBounds.bottom, paint)
+            paint.color = Color.DKGRAY
+            paint.alpha = surfaceOpacity
+            canvas.drawLine(edgeBounds.left, edgeBounds.bottom, edgeBounds.right, edgeBounds.bottom, paint)
+            canvas.drawLine(edgeBounds.right, edgeBounds.top, edgeBounds.right, edgeBounds.bottom, paint)
+        } else if (glassEdge == null) {
+            canvas.drawRoundRect(edgeBounds, (radius - stroke / 2f).coerceAtLeast(0f), (radius - stroke / 2f).coerceAtLeast(0f), paint)
         } else {
             // Draw in panel-local coordinates so the bright rim tracks its top edge.
             val edgeSave = canvas.save()
@@ -307,7 +317,7 @@ class SearchPanelLayout(context: Context, attrs: AttributeSet?) : FrameLayout(co
             paint.color = Color.WHITE
             paint.shader = glassRim ?: glassEdge
             paint.alpha = surfaceOpacity
-            canvas.drawRoundRect(edgeBounds, radius - stroke / 2f, radius - stroke / 2f, paint)
+            canvas.drawRoundRect(edgeBounds, (radius - stroke / 2f).coerceAtLeast(0f), (radius - stroke / 2f).coerceAtLeast(0f), paint)
             paint.shader = null
             canvas.restoreToCount(edgeSave)
         }
