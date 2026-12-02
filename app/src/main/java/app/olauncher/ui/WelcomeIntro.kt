@@ -119,7 +119,7 @@ internal class WelcomeIntro(
             gravity=Gravity.CENTER_VERTICAL
             setPadding(dp(26),dp(24),dp(26),dp(24))
         }
-        scroll.addView(content, ScrollView.LayoutParams(-1,-2))
+        scroll.addView(content, FrameLayout.LayoutParams(-1,-2))
         overlay.removeAllViews()
         overlay.addView(scroll,FrameLayout.LayoutParams(-1,-1))
         return content
