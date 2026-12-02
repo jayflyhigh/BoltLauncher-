@@ -56,7 +56,7 @@ internal class WelcomeSoundtrack(context: Context) {
                     if (player.write(pcm, 0, pcm.size) > 0) {
                         player.setVolume(0.95f)
                         player.play()
-                        if (homeReveal) main.postDelayed({ if (token == generation) stop() }, 1150L)
+                        if (homeReveal) main.postDelayed({ if (token == generation) stop() }, 2600L)
                     } else stop()
                 } catch (error: Exception) {
                     android.util.Log.w("BoltWelcomeAudio", "Intro audio playback failed", error)
@@ -94,18 +94,19 @@ internal class WelcomeSoundtrack(context: Context) {
     // A separate short, non-looping sonic logo for the four staggered home elements.
     private fun synthesizeReveal(): ShortArray {
         val notes = doubleArrayOf(293.66, 369.99, 440.0, 587.33)
-        return ShortArray((RATE * 1.05).toInt()) { i ->
+        return ShortArray((RATE * 2.4).toInt()) { i ->
             val t = i.toDouble() / RATE
             var sum = 0.0
             for (n in notes.indices) {
-                val age = t - n * 0.18
+                val age = t - n * 0.48
                 if (age >= 0) {
-                    val env = min(1.0, age / 0.025) * exp(-age * 7.0)
+                    val env = min(1.0, age / 0.07) * exp(-age * 3.2)
                     sum += env * (sin(2 * PI * notes[n] * age) + 0.25 * sin(4 * PI * notes[n] * age)) * 0.15
                 }
             }
-            val fade = ((1.02 - t) / 0.18).coerceIn(0.0,1.0)
-            (tanh(sum) * fade * 26000).toInt().toShort()
+            val fade = ((2.35 - t) / 0.45).coerceIn(0.0,1.0)
+            val pad = min(1.0,t/0.35) * 0.035 * (sin(2*PI*146.83*t)+sin(2*PI*220*t)+sin(2*PI*293.66*t))
+            (tanh(sum + pad) * fade * 26000).toInt().toShort()
         }
     }
 

@@ -185,6 +185,11 @@ class MainActivity : AppCompatActivity() {
         launcherApps.registerCallback(launcherAppsCallback!!)
     }
 
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if (hasFocus) welcome?.refreshPermissions()
+    }
+
     override fun onPause() {
         revealSound?.stop()
         revealSound = null

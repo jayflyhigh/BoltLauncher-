@@ -48,6 +48,30 @@ internal class WelcomeIntro(
     private var contactsStatus: TextView? = null
     private var powerStatus: TextView? = null
     private var powerRow: View? = null
+    private var restrictedStatus: TextView? = null
+    private var returningFromAppInfo = false
+    private var permissionObserverRegistered = false
+    private val permissionObserver = object : android.database.ContentObserver(android.os.Handler(android.os.Looper.getMainLooper())) {
+        override fun onChange(selfChange: Boolean) { if (!ending) refreshPermissions() }
+    }
+    private fun powerGranted(): Boolean {
+        val component = android.content.ComponentName(activity, app.olauncher.helper.MyAccessibilityService::class.java)
+        val enabled = Settings.Secure.getString(activity.contentResolver, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES)
+        return enabled?.split(':')?.any { android.content.ComponentName.unflattenFromString(it) == component } == true ||
+            activity.getSystemService(android.view.accessibility.AccessibilityManager::class.java)
+                .getEnabledAccessibilityServiceList(android.accessibilityservice.AccessibilityServiceInfo.FEEDBACK_ALL_MASK)
+                .any { android.content.ComponentName(it.resolveInfo.serviceInfo.packageName, it.resolveInfo.serviceInfo.name) == component }
+    }
+    private fun openPowerSettings() {
+        if (powerGranted()) { refreshPermissions(); return }
+        AlertDialog.Builder(activity)
+            .setTitle(R.string.bolt_power_menu).setMessage(R.string.bolt_accessibility_disclosure)
+            .setNegativeButton(R.string.not_now,null)
+            .setPositiveButton(R.string.accept) { _,_ ->
+                try { activity.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) }
+                catch (_: android.content.ActivityNotFoundException) { }
+            }.show()
+    }
     private var defaultStatus: TextView? = null
     private var lastProgress = 0f
     private var audioWasClock = false
@@ -72,6 +96,9 @@ internal class WelcomeIntro(
     }
     fun start(resumeSetup: Boolean) {
         host.addView(overlay, FrameLayout.LayoutParams(-1, -1))
+        activity.contentResolver.registerContentObserver(Settings.Secure.getUriFor(Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES), false, permissionObserver)
+        activity.contentResolver.registerContentObserver(Settings.Secure.getUriFor(Settings.Secure.ACCESSIBILITY_ENABLED), false, permissionObserver)
+        permissionObserverRegistered = true
         ViewCompat.setOnApplyWindowInsetsListener(overlay) { v, insets ->
             val safe = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
             v.setPadding(safe.left, safe.top, safe.right, safe.bottom)
@@ -192,27 +219,21 @@ internal class WelcomeIntro(
         contactsStatus=option(content,"Contacts","Enable contact search") {
             if (!contactsGranted()) activity.requestPermissions(arrayOf(Manifest.permission.READ_CONTACTS),731)
         }
-        powerStatus=option(content,"Power Menu","Enable Android power menu access") {
-            if (!isAccessServiceEnabled(activity)) AlertDialog.Builder(activity)
-                .setTitle(R.string.bolt_power_menu).setMessage(R.string.bolt_accessibility_disclosure)
-                .setNegativeButton(R.string.not_now,null)
-                .setPositiveButton(R.string.accept) { _,_ ->
-                    try { activity.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) }
-                    catch (_: android.content.ActivityNotFoundException) { }
-                }.show()
-        }
+        powerStatus=option(content,"Power Menu","Enable Android power menu access") { openPowerSettings() }
         powerRow = powerStatus?.parent as? View
         if (android.os.Build.VERSION.SDK_INT >= 33) {
-            option(content,"Restricted Settings","If Power Menu access is blocked, open Bolt's App info") {
+            restrictedStatus=option(content,"Restricted Settings","If Power Menu access is blocked, open Bolt's App info") {
                 AlertDialog.Builder(activity)
                     .setTitle("Allow restricted settings")
                     .setMessage("Only if Android blocks Power Menu access and you trust this app: open App info, tap the three-dot menu, choose Allow restricted settings if available, and confirm. Return here and enable Power Menu. Accessibility access is optional and can interact with your screen.")
                     .setNegativeButton(android.R.string.cancel,null)
                     .setPositiveButton("Open App info") { _,_ ->
                         try {
+                            returningFromAppInfo = true
                             activity.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
                                 android.net.Uri.fromParts("package",activity.packageName,null)))
                         } catch (_: android.content.ActivityNotFoundException) {
+                            returningFromAppInfo = false
                             Toast.makeText(activity,"Open Settings > Apps > Bolt Launcher",Toast.LENGTH_LONG).show()
                         }
                     }.show()
@@ -266,10 +287,9 @@ internal class WelcomeIntro(
         defaultStatus?.setTextColor(if (isDefault) gold else muted)
         contactsStatus?.text=if(contactsGranted()) "✓  Allowed" else "Allow contact search"
         contactsStatus?.setTextColor(if(contactsGranted()) gold else muted)
-        val powerEnabled = isAccessServiceEnabled(activity) || activity.getSystemService(android.view.accessibility.AccessibilityManager::class.java)
-            .getEnabledAccessibilityServiceList(android.accessibilityservice.AccessibilityServiceInfo.FEEDBACK_ALL_MASK)
-            .any { it.resolveInfo.serviceInfo.packageName == activity.packageName &&
-                it.resolveInfo.serviceInfo.name == app.olauncher.helper.MyAccessibilityService::class.java.name }
+        val powerEnabled = powerGranted()
+        restrictedStatus?.text = if (powerEnabled) "✓  Power Menu access is enabled" else "If blocked, allow restricted settings in App info"
+        restrictedStatus?.setTextColor(if (powerEnabled) gold else muted)
         powerStatus?.text=if(powerEnabled) "✓  Enabled" else "Enable in Android accessibility settings"
         powerStatus?.setTextColor(if(powerEnabled) gold else muted)
         (powerRow as? LinearLayout)?.let { row ->
@@ -297,11 +317,23 @@ internal class WelcomeIntro(
     }
     fun refreshAfterResume() {
         refreshPermissions()
+        if (returningFromAppInfo && isSetup && !ending) {
+            returningFromAppInfo = false
+            if (!powerGranted()) AlertDialog.Builder(activity)
+                .setTitle("Continue Power Menu setup")
+                .setMessage("If you allowed restricted settings in App info, you can now enable Bolt Launcher in Accessibility settings. If the option was not needed, you can continue normally.")
+                .setNegativeButton("Later", null)
+                .setPositiveButton("Continue") { _,_ -> openPowerSettings() }.show()
+        }
         overlay.postDelayed({ if (!ending && overlay.isAttachedToWindow) refreshPermissions() }, 350L)
         overlay.postDelayed({ if (!ending && overlay.isAttachedToWindow) refreshPermissions() }, 1000L)
     }
     fun dispose() {
         ending=true
+        if (permissionObserverRegistered) {
+            activity.contentResolver.unregisterContentObserver(permissionObserver)
+            permissionObserverRegistered = false
+        }
         soundtrack.stop()
         introAnimation?.cancel()
         overlay.animate().cancel()

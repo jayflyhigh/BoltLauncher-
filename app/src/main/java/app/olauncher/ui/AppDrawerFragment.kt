@@ -1604,7 +1604,7 @@ class AppDrawerFragment : BaseFragment() {
             view.alpha = 0f
             view.translationY = 14f * resources.displayMetrics.density
             view.animate().alpha(1f).translationY(0f)
-                .setStartDelay(index * 180L).setDuration(420L)
+                .setStartDelay(index * 480L).setDuration(850L)
                 .setInterpolator(android.view.animation.PathInterpolator(0.18f, 0.8f, 0.22f, 1f)).start()
         }
     }
