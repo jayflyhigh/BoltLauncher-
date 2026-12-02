@@ -73,6 +73,12 @@ internal fun TextView.styleAliasBadge(color: Int, usesPresetColor: Boolean = fal
     setTextColor(Color.WHITE)
     val theme = Prefs(context).launcherTheme
     when (theme) {
+        Prefs.LauncherTheme.IOS_SPOTLIGHT -> {
+            background = InAppSearch.background(0xFF36465C.toInt(), density).apply {
+                cornerRadius = 18f * density
+                setStroke(stroke, 0xFF648BC0.toInt())
+            }
+        }
         Prefs.LauncherTheme.NOTHING_UI -> {
             background = InAppSearch.background(0xFF252525.toInt(), density).apply {
                 cornerRadius = 18f * density

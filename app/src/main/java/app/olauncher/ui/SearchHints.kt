@@ -12,7 +12,7 @@ internal data class SearchHints(
 ) {
     companion object {
         fun forTheme(theme: Prefs.LauncherTheme): SearchHints = when (theme) {
-            Prefs.LauncherTheme.NOTHING_UI, Prefs.LauncherTheme.DEFAULT, Prefs.LauncherTheme.WALLPAPER, Prefs.LauncherTheme.BLOCKBUSTER, Prefs.LauncherTheme.NEO_BRUTALISM, Prefs.LauncherTheme.MATERIAL_EXPRESSIVE -> SearchHints(
+            Prefs.LauncherTheme.IOS_SPOTLIGHT, Prefs.LauncherTheme.NOTHING_UI, Prefs.LauncherTheme.DEFAULT, Prefs.LauncherTheme.WALLPAPER, Prefs.LauncherTheme.BLOCKBUSTER, Prefs.LauncherTheme.NEO_BRUTALISM, Prefs.LauncherTheme.MATERIAL_EXPRESSIVE -> SearchHints(
                 R.string.bolt_hint_default_home,
                 R.string.bolt_hint_default_regular,
                 R.string.bolt_hint_default_destination,
