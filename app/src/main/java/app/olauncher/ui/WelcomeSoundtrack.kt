@@ -23,12 +23,12 @@ internal class WelcomeSoundtrack(context: Context) {
     private val attributes = AudioAttributes.Builder()
         .setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build()
 
-    fun start(canPlay: () -> Boolean, onReady: () -> Unit) {
+    fun start(canPlay: () -> Boolean, homeReveal: Boolean = false, onReady: () -> Unit) {
         stop()
         if (manager.getStreamVolume(AudioManager.STREAM_MUSIC) == 0) { onReady(); return }
         val token = generation
         Thread {
-            val pcm = try { synthesize() } catch (_: Exception) { null }
+            val pcm = try { if (homeReveal) synthesizeReveal() else synthesize() } catch (_: Exception) { null }
             main.post {
                 if (token != generation) return@post
                 if (!canPlay()) { onReady(); return@post }
@@ -56,6 +56,7 @@ internal class WelcomeSoundtrack(context: Context) {
                     if (player.write(pcm, 0, pcm.size) > 0) {
                         player.setVolume(0.95f)
                         player.play()
+                        if (homeReveal) main.postDelayed({ if (token == generation) stop() }, 1150L)
                     } else stop()
                 } catch (error: Exception) {
                     android.util.Log.w("BoltWelcomeAudio", "Intro audio playback failed", error)
@@ -90,51 +91,82 @@ internal class WelcomeSoundtrack(context: Context) {
         focus = null
     }
 
+    // A separate short, non-looping sonic logo for the four staggered home elements.
+    private fun synthesizeReveal(): ShortArray {
+        val notes = doubleArrayOf(293.66, 369.99, 440.0, 587.33)
+        return ShortArray((RATE * 1.05).toInt()) { i ->
+            val t = i.toDouble() / RATE
+            var sum = 0.0
+            for (n in notes.indices) {
+                val age = t - n * 0.18
+                if (age >= 0) {
+                    val env = min(1.0, age / 0.025) * exp(-age * 7.0)
+                    sum += env * (sin(2 * PI * notes[n] * age) + 0.25 * sin(4 * PI * notes[n] * age)) * 0.15
+                }
+            }
+            val fade = ((1.02 - t) / 0.18).coerceIn(0.0,1.0)
+            (tanh(sum) * fade * 26000).toInt().toShort()
+        }
+    }
+
     private fun synthesize(): ShortArray {
         val output = ShortArray(RATE * 9)
         val random = java.util.Random(831)
-        var low = 0.0
-        var rumble = 0.0
-        val notes = doubleArrayOf(146.83, 220.0, 293.66, 369.99, 440.0, 587.33)
-        val starts = doubleArrayOf(2.07, 2.54, 3.01, 3.48, 3.95, 4.42)
-        val chord = doubleArrayOf(73.42, 110.0, 146.83, 185.0, 220.0)
+        var bassNoise = 0.0
+        var midNoise = 0.0
+        var previousNoise = 0.0
+        val strike = 1.44
+        val echoes = doubleArrayOf(0.0, 0.085, 0.22, 0.47, 0.83, 1.24)
+        val gains = doubleArrayOf(1.0, 0.58, 0.45, 0.36, 0.24, 0.14)
+        val melody = doubleArrayOf(293.66, 440.0, 493.88, 587.33, 554.37, 440.0, 587.33)
+        val starts = doubleArrayOf(2.07, 2.49, 2.91, 3.33, 3.96, 4.59, 5.85)
+        val d = doubleArrayOf(146.83, 220.0, 277.18, 329.63)
+        val g = doubleArrayOf(98.0, 196.0, 246.94, 293.66)
+        val a = doubleArrayOf(110.0, 220.0, 277.18, 329.63)
         fun wave(f: Double, t: Double) = sin(2.0 * PI * f * t)
+        fun smooth(x: Double): Double { val z=x.coerceIn(0.0,1.0); return z*z*(3-2*z) }
         for (i in output.indices) {
             val t = i.toDouble() / RATE
             val noise = random.nextDouble() * 2.0 - 1.0
-            low += 0.055 * (noise - low)
-            rumble += 0.012 * (noise - rumble)
-            val tail = ((8.75 - t) / 1.8).coerceIn(0.0, 1.0)
-            val fade = min(1.0, t / 0.4) * tail * tail * (3.0 - 2.0 * tail)
-            val swell = min(1.0, t / 2.1)
+            bassNoise += 0.027 * (noise - bassNoise)
+            midNoise += 0.16 * (noise - midNoise)
+            val crack = noise - previousNoise
+            previousNoise = noise
             var value = 0.0
-            for (f in chord) {
-                value += (wave(f, t) + 0.22 * wave(f * 1.003, t)) * 0.022 * swell
-            }
-            // Electric wind before impact, followed by a softened crack and deep thunder tail.
-            val pre = ((t - 0.4) / 1.04).coerceIn(0.0, 1.0)
-            if (t < 1.44) value += (noise - low) * 0.055 * pre * pre
-            val hit = t - 1.44
-            if (hit >= 0.0) {
-                value += (noise - low) * 0.32 * exp(-hit * 16.0)
-                value += (rumble * 1.1 + low * 0.3 + wave(65.0, hit) * 0.13) * exp(-hit * 1.75)
-            }
-            // Rising glass-like notes accompany the name sliding into place.
-            for (n in notes.indices) {
-                val age = t - starts[n]
+            // Broadband transient, multiple rolling reflections, and noisy bass rather than a pitched beep.
+            for (j in echoes.indices) {
+                val age = t - strike - echoes[j]
                 if (age >= 0.0) {
-                    val env = min(1.0, age / 0.045) * exp(-age * 2.0)
-                    value += (wave(notes[n], age) + 0.19 * wave(notes[n] * 2.0, age)) * env * 0.09
+                    val attack = min(1.0, age / 0.004)
+                    value += gains[j] * attack * (crack * 0.27 * exp(-age * 38)
+                        + midNoise * 0.42 * exp(-age * 8)
+                        + bassNoise * 1.8 * exp(-age * 2.3))
                 }
             }
-            // Warm resolving chord as the tagline settles.
-            val resolve = t - 5.85
-            if (resolve >= 0.0) {
-                val env = min(1.0, resolve / 0.4) * exp(-resolve * 0.65)
-                for (f in doubleArrayOf(293.66, 369.99, 440.0, 587.33))
-                    value += wave(f, resolve) * env * 0.035
+            if (t < strike) value += midNoise * 0.12 * smooth(t / strike)
+            // Warm cinematic pads crossfade through a deliberate chord progression.
+            val music = smooth((t - 1.72) / 0.8)
+            val toG = smooth((t - 3.5) / 0.75)
+            val toA = smooth((t - 4.65) / 0.65)
+            val resolve = smooth((t - 5.85) / 0.65)
+            for (n in d.indices) {
+                val weights = doubleArrayOf((1-toG)*(1-resolve)+resolve, toG*(1-toA)*(1-resolve), toA*(1-resolve))
+                value += music * 0.043 * (weights[0]*(wave(d[n],t)+0.18*wave(d[n]*1.004,t)) +
+                    weights[1]*wave(g[n],t)+weights[2]*wave(a[n],t))
             }
-            output[i] = (tanh(value * 3.0) * fade * 26000.0).toInt().toShort()
+            // Expressive, softly attacked melodic motif timed to the title and tagline.
+            for (n in melody.indices) {
+                val age = t - starts[n]
+                if (age >= 0.0) {
+                    val env = smooth(age / 0.055) * exp(-age * if(n == melody.lastIndex) 1.25 else 2.8)
+                    val f = melody[n]
+                    value += env * 0.13 * (wave(f,age)+0.28*wave(f*2,age)+0.09*wave(f*3,age))
+                    val delay = age - 0.19
+                    if(delay >= 0) value += 0.025*smooth(delay/0.05)*exp(-delay*3)*wave(f,delay)
+                }
+            }
+            val fade = smooth(t / 0.18) * smooth((8.75-t)/1.8)
+            output[i] = (tanh(value * 1.8) * fade * 29000).toInt().toShort()
         }
         return output
     }

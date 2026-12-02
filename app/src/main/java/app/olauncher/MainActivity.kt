@@ -59,6 +59,7 @@ class MainActivity : AppCompatActivity() {
     private var messageDialog: OlDialog? = null
     private var welcome: app.olauncher.ui.WelcomeIntro? = null
     private var revealAfterSetup = false
+    private var revealSound: app.olauncher.ui.WelcomeSoundtrack? = null
 
 //    override fun onBackPressed() {
 //        if (navController.currentDestination?.id != R.id.mainFragment)
@@ -185,6 +186,8 @@ class MainActivity : AppCompatActivity() {
     }
 
     override fun onPause() {
+        revealSound?.stop()
+        revealSound = null
         welcome?.pauseAudio()
         super.onPause()
     }
@@ -429,11 +432,20 @@ class MainActivity : AppCompatActivity() {
         revealAfterSetup = false
         val host = supportFragmentManager.findFragmentById(R.id.nav_host_fragment)
         val drawer = host?.childFragmentManager?.primaryNavigationFragment as? app.olauncher.ui.AppDrawerFragment
-        drawer?.revealWelcomeHome()
+        if (drawer != null) {
+            val sound = app.olauncher.ui.WelcomeSoundtrack(this)
+            revealSound = sound
+            if (isSystemAnimationsDisabled() || isEinkDisplay()) drawer.revealWelcomeHome()
+            else sound.start(canPlay = { !isDestroyed && !isFinishing && isResumed && revealSound === sound }, homeReveal = true) {
+                if (!isDestroyed && revealSound === sound) drawer.revealWelcomeHome()
+            }
+        }
         // Default launcher selection is now an explicit step in welcome setup.
     }
 
     override fun onDestroy() {
+        revealSound?.stop()
+        revealSound = null
         welcome?.dispose()
         welcome = null
         messageDialog?.dismiss()
