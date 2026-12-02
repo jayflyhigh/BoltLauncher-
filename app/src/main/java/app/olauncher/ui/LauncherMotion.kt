@@ -105,6 +105,12 @@ internal object LauncherMotion {
                     play(slide(0f, -28f), 320L, DecelerateInterpolator(1.25f))
                     play(fade(0.15f), 320L, AccelerateInterpolator())
                 }
+                LauncherTheme.NOTHING_UI -> {
+                    val curve = PathInterpolator(0.22f, 0.0f, 0.12f, 1f)
+                    play(scale(0.96f, 0.92f, pivotY = 1f), 240L, curve)
+                    play(slide(0f, 10f), 240L, curve)
+                    play(fade(0.18f), 155L, LinearInterpolator())
+                }
                 LauncherTheme.WINDOWS_95 -> {
                     play(scale(1f, 0.2f, pivotY = 1f), 140L, LinearInterpolator())
                 }
@@ -185,6 +191,13 @@ internal object LauncherMotion {
         if (!animate) background?.jumpToCurrentState()
         if (changed && selected && animate && isEnabled(view.context)) {
             when (app.olauncher.data.Prefs(view.context).launcherTheme) {
+                LauncherTheme.NOTHING_UI -> view.startAnimation(
+                    ScaleAnimation(0.975f, 1f, 0.94f, 1f,
+                        Animation.RELATIVE_TO_SELF, 0.5f, Animation.RELATIVE_TO_SELF, 0.5f).apply {
+                        duration = 180L
+                        interpolator = PathInterpolator(0.22f, 0f, 0.12f, 1f)
+                    }
+                )
                 LauncherTheme.NEO_BRUTALISM -> view.startAnimation(
                     TranslateAnimation(5f * view.resources.displayMetrics.density, 0f, 0f, 0f).apply {
                         duration = 105L
