@@ -105,6 +105,11 @@ internal object LauncherMotion {
                     play(slide(0f, -28f), 320L, DecelerateInterpolator(1.25f))
                     play(fade(0.15f), 320L, AccelerateInterpolator())
                 }
+                LauncherTheme.IOS_SPOTLIGHT -> {
+                    play(scale(0.96f, 0.86f, pivotY = 1f), 320L, OvershootInterpolator(0.65f))
+                    play(slide(0f, 12f), 320L, PathInterpolator(0.2f, 0.8f, 0.2f, 1f))
+                    play(fade(0.15f), 210L, DecelerateInterpolator())
+                }
                 LauncherTheme.NOTHING_UI -> {
                     val curve = PathInterpolator(0.22f, 0.0f, 0.12f, 1f)
                     play(scale(0.96f, 0.92f, pivotY = 1f), 240L, curve)
@@ -191,6 +196,13 @@ internal object LauncherMotion {
         if (!animate) background?.jumpToCurrentState()
         if (changed && selected && animate && isEnabled(view.context)) {
             when (app.olauncher.data.Prefs(view.context).launcherTheme) {
+                LauncherTheme.IOS_SPOTLIGHT -> view.startAnimation(
+                    ScaleAnimation(0.97f, 1f, 0.97f, 1f,
+                        Animation.RELATIVE_TO_SELF, 0.5f, Animation.RELATIVE_TO_SELF, 0.5f).apply {
+                        duration = 220L
+                        interpolator = OvershootInterpolator(0.7f)
+                    }
+                )
                 LauncherTheme.NOTHING_UI -> view.startAnimation(
                     ScaleAnimation(0.975f, 1f, 0.94f, 1f,
                         Animation.RELATIVE_TO_SELF, 0.5f, Animation.RELATIVE_TO_SELF, 0.5f).apply {

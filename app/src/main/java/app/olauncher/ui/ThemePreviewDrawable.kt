@@ -25,6 +25,7 @@ internal class ThemePreviewDrawable(context: Context, private val candidate: Pre
     var transparency: Int = 0
         set(value) { field = value.coerceIn(0, 100); invalidateSelf() }
     var showBackdrop = true
+    private val iosSpotlight = candidate == Prefs.LauncherTheme.IOS_SPOTLIGHT
     private val nothingUi = candidate == Prefs.LauncherTheme.NOTHING_UI
     private val windows95 = candidate == Prefs.LauncherTheme.WINDOWS_95
     private val isOcarinaPreview = candidate == Prefs.LauncherTheme.OCARINA
@@ -67,11 +68,11 @@ internal class ThemePreviewDrawable(context: Context, private val candidate: Pre
         0f, 0f, 280f, 152f, 0xFF4C626E.toInt(), 0xFF18212B.toInt(), Shader.TileMode.CLAMP,
     )
     private val search = icon(context, R.drawable.dock_search, 20, 113, 40, 133)
-        ?.apply { if (!nothingUi && !windows95) setTint(secondary) }
+        ?.apply { if (!iosSpotlight && !nothingUi && !windows95) setTint(secondary) }
     private val resultIcon = icon(context, R.drawable.dock_settings, 22, 22, 41, 41)
-        ?.apply { if (!nothingUi && !windows95) setTint(text) }
+        ?.apply { if (!iosSpotlight && !nothingUi && !windows95) setTint(text) }
     private val matchIcon = icon(context, R.drawable.dock_settings, 22, 66, 41, 85)
-        ?.apply { if (!nothingUi && !windows95) setTint(selectedText) }
+        ?.apply { if (!iosSpotlight && !nothingUi && !windows95) setTint(selectedText) }
     private val enterArrow = Path().apply {
         moveTo(256f, 71f)
         lineTo(256f, 79f)
@@ -99,7 +100,7 @@ internal class ThemePreviewDrawable(context: Context, private val candidate: Pre
         },
         201, 112, 222, 133,
     ).apply {
-        if (!nothingUi && !windows95 && candidate != Prefs.LauncherTheme.MATERIAL_EXPRESSIVE && candidate != Prefs.LauncherTheme.NEO_BRUTALISM && candidate != Prefs.LauncherTheme.BLOCKBUSTER && candidate != Prefs.LauncherTheme.LIQUID_GLASS && candidate != Prefs.LauncherTheme.WINDOWS_XP) {
+        if (!iosSpotlight && !nothingUi && !windows95 && candidate != Prefs.LauncherTheme.MATERIAL_EXPRESSIVE && candidate != Prefs.LauncherTheme.NEO_BRUTALISM && candidate != Prefs.LauncherTheme.BLOCKBUSTER && candidate != Prefs.LauncherTheme.LIQUID_GLASS && candidate != Prefs.LauncherTheme.WINDOWS_XP) {
             this?.setTint(wallpaper?.accent ?: color(R.attr.boltResultActionColor))
         }
     }
@@ -242,6 +243,7 @@ internal class ThemePreviewDrawable(context: Context, private val candidate: Pre
 
     private fun icon(context: Context, resource: Int, left: Int, top: Int, right: Int, bottom: Int) =
         (if (isOcarinaPreview) OcarinaIconDrawable(context, resource, right - left)
+        else if (iosSpotlight) IosSpotlightIconDrawable(context, resource, right - left)
         else if (nothingUi) NothingUiIconDrawable(context, resource, right - left)
         else if (windows95) Windows95IconDrawable(context, resource, right - left)
         else if (candidate == Prefs.LauncherTheme.MATERIAL_EXPRESSIVE) MaterialExpressiveIconDrawable(context, resource, right - left)
