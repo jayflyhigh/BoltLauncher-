@@ -57,6 +57,8 @@ class MainActivity : AppCompatActivity() {
     private var profileReceiver: BroadcastReceiver? = null
     private var launcherAppsCallback: LauncherApps.Callback? = null
     private var messageDialog: OlDialog? = null
+    private var welcome: app.olauncher.ui.WelcomeIntro? = null
+    private var revealAfterSetup = false
 
 //    override fun onBackPressed() {
 //        if (navController.currentDestination?.id != R.id.mainFragment)
@@ -88,6 +90,7 @@ class MainActivity : AppCompatActivity() {
 
         val onBackPressedCallback = object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
+                if (welcome?.handleBack() == true) return
                 val host = supportFragmentManager.findFragmentById(R.id.nav_host_fragment)
                 val drawer = host?.childFragmentManager?.primaryNavigationFragment as? app.olauncher.ui.AppDrawerFragment
                 if (drawer?.collapseSearch() == true) return
@@ -98,15 +101,27 @@ class MainActivity : AppCompatActivity() {
         }
         onBackPressedDispatcher.addCallback(this, onBackPressedCallback)
 
+        val showWelcome = prefs.firstOpen || prefs.welcomeInProgress
         if (prefs.firstOpen) {
             viewModel.firstOpen(true)
             prefs.firstOpen = false
             prefs.firstOpenTime = System.currentTimeMillis()
             viewModel.setDefaultClockApp()
-            viewModel.resetLauncherLiveData.call()
+            prefs.welcomeInProgress = true
         }
 
         initObservers(viewModel)
+        if (showWelcome) {
+            welcome = app.olauncher.ui.WelcomeIntro(this, binding.root, prefs) {
+                prefs.welcomeInProgress = false
+                prefs.welcomeRevealPending = true
+                recreate()
+            }.also { it.start(savedInstanceState?.getBoolean("welcomeSetup") == true) }
+        } else if (prefs.welcomeRevealPending) {
+            revealAfterSetup = true
+            prefs.welcomeRevealPending = false
+            binding.root.post { revealWelcomeHome() }
+        }
         registerShortcutCallback()
         setupOrientation()
 
@@ -137,6 +152,7 @@ class MainActivity : AppCompatActivity() {
         isResumed = true
         viewModel.isPrivateSpaceToggling = false
         viewModel.getAppList()
+        welcome?.refreshPermissions()
     }
 
     private fun registerShortcutCallback() {
@@ -208,7 +224,7 @@ class MainActivity : AppCompatActivity() {
             }
         }
         viewModel.checkForMessages.observe(this) {
-            checkForMessages()
+            if (welcome == null) checkForMessages()
         }
         viewModel.showDialog.observe(this) {
             when (it) {
@@ -345,7 +361,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun backToHomeScreen(preserveSearchForBack: Boolean = true) {
-        if (viewModel.isPrivateSpaceToggling || supportFragmentManager.isStateSaved || isDestroyed) return
+        if (welcome != null || viewModel.isPrivateSpaceToggling || supportFragmentManager.isStateSaved || isDestroyed) return
         messageDialog?.dismiss()
         if (navController.currentDestination?.id != R.id.mainFragment)
             navController.popBackStack(R.id.mainFragment, false)
@@ -392,7 +408,30 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    override fun onSaveInstanceState(outState: Bundle) {
+        outState.putBoolean("welcomeSetup", welcome?.isSetup == true)
+        super.onSaveInstanceState(outState)
+    }
+
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        welcome?.refreshPermissions()
+    }
+
+    private fun revealWelcomeHome() {
+        if (!revealAfterSetup || isDestroyed) return
+        revealAfterSetup = false
+        val host = supportFragmentManager.findFragmentById(R.id.nav_host_fragment)
+        val drawer = host?.childFragmentManager?.primaryNavigationFragment as? app.olauncher.ui.AppDrawerFragment
+        drawer?.revealWelcomeHome()
+        if (!isDefaultLauncher()) binding.root.postDelayed({
+            if (!isDestroyed && isResumed) viewModel.resetLauncherLiveData.call()
+        }, if (isSystemAnimationsDisabled() || isEinkDisplay()) 0L else 1500L)
+    }
+
     override fun onDestroy() {
+        welcome?.dispose()
+        welcome = null
         messageDialog?.dismiss()
         messageDialog = null
         launcherAppsCallback?.let {
