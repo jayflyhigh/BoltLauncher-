@@ -23,14 +23,15 @@ internal class WelcomeSoundtrack(context: Context) {
     private val attributes = AudioAttributes.Builder()
         .setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build()
 
-    fun start() {
+    fun start(onReady: () -> Unit) {
         stop()
-        if (manager.getStreamVolume(AudioManager.STREAM_MUSIC) == 0) return
+        if (manager.getStreamVolume(AudioManager.STREAM_MUSIC) == 0) { onReady(); return }
         val token = generation
         Thread {
-            val pcm = synthesize()
+            val pcm = try { synthesize() } catch (_: Exception) { null }
             main.post {
                 if (token != generation) return@post
+                if (pcm == null) { onReady(); return@post }
                 try {
                     if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
                         val request = android.media.AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK)
@@ -59,8 +60,13 @@ internal class WelcomeSoundtrack(context: Context) {
                     android.util.Log.w("BoltWelcomeAudio", "Intro audio playback failed", error)
                     stop()
                 }
+                onReady()
             }
         }.start()
+    }
+
+    fun playbackProgress(): Float? = track?.let {
+        (it.playbackHeadPosition.toFloat() / (RATE * 9)).coerceIn(0f, 1f)
     }
 
     fun stop() {
@@ -94,7 +100,8 @@ internal class WelcomeSoundtrack(context: Context) {
             val noise = random.nextDouble() * 2.0 - 1.0
             low += 0.055 * (noise - low)
             rumble += 0.012 * (noise - rumble)
-            val fade = min(1.0, t / 0.4) * min(1.0, (9.0 - t) / 1.3)
+            val tail = ((8.75 - t) / 1.8).coerceIn(0.0, 1.0)
+            val fade = min(1.0, t / 0.4) * tail * tail * (3.0 - 2.0 * tail)
             val swell = min(1.0, t / 2.1)
             var value = 0.0
             for (f in chord) {
@@ -105,8 +112,8 @@ internal class WelcomeSoundtrack(context: Context) {
             if (t < 1.44) value += (noise - low) * 0.055 * pre * pre
             val hit = t - 1.44
             if (hit >= 0.0) {
-                value += (noise - low) * 0.24 * exp(-hit * 22.0)
-                value += (rumble * 1.1 + low * 0.3 + wave(43.0, hit) * 0.13) * exp(-hit * 1.75)
+                value += (noise - low) * 0.32 * exp(-hit * 16.0)
+                value += (rumble * 1.1 + low * 0.3 + wave(65.0, hit) * 0.13) * exp(-hit * 1.75)
             }
             // Rising glass-like notes accompany the name sliding into place.
             for (n in notes.indices) {
@@ -117,7 +124,7 @@ internal class WelcomeSoundtrack(context: Context) {
                 }
             }
             // Warm resolving chord as the tagline settles.
-            val resolve = t - 5.2
+            val resolve = t - 5.85
             if (resolve >= 0.0) {
                 val env = min(1.0, resolve / 0.4) * exp(-resolve * 0.65)
                 for (f in doubleArrayOf(293.66, 369.99, 440.0, 587.33))

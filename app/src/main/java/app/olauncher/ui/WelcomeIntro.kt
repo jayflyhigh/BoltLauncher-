@@ -21,6 +21,9 @@ import app.olauncher.MainActivity
 import app.olauncher.R
 import app.olauncher.data.Prefs
 import app.olauncher.helper.isAccessServiceEnabled
+import app.olauncher.helper.isDefaultLauncher
+import app.olauncher.helper.showLauncherSelector
+import app.olauncher.data.Constants
 import java.text.Collator
 
 /** First-run, self-contained onboarding. Permissions remain voluntary. */
@@ -44,6 +47,9 @@ internal class WelcomeIntro(
     private val soundtrack = WelcomeSoundtrack(activity)
     private var contactsStatus: TextView? = null
     private var powerStatus: TextView? = null
+    private var defaultStatus: TextView? = null
+    private var lastProgress = 0f
+    private var audioWasClock = false
     private var selecting = false
     private var ending = false
     var isSetup = false
@@ -93,25 +99,33 @@ internal class WelcomeIntro(
         val skip = label("Tap anywhere to skip", 13f, muted).apply { gravity=Gravity.CENTER }
         overlay.addView(skip, FrameLayout.LayoutParams(-1,dp(48),Gravity.BOTTOM).apply { bottomMargin=dp(18) })
         overlay.setOnClickListener { showSetup() }
-        soundtrack.start()
-        introAnimation = ValueAnimator.ofFloat(0f,1f).apply {
-            duration=9000L
+        icon.alpha = 0f; name.alpha = 0f; tagline.alpha = 0f; skip.alpha = 0.65f
+        soundtrack.start {
+            if (isSetup || ending) return@start
+            introAnimation = ValueAnimator.ofFloat(0f,1f).apply {
+            duration=11000L
             interpolator=android.view.animation.LinearInterpolator()
             addUpdateListener {
-                val t=it.animatedValue as Float
+                val audio = soundtrack.playbackProgress()
+                val elapsed = it.currentPlayTime / 9000f
+                if (audio != null) audioWasClock = true
+                val t = maxOf(lastProgress, if (audio != null && elapsed < 1.18f) audio else if (audioWasClock) lastProgress + 0.002f else elapsed).coerceIn(0f,1f)
+                lastProgress = t
                 storm.progress=t
                 fun phase(begin:Float,end:Float)=curve.getInterpolation(((t-begin)/(end-begin)).coerceIn(0f,1f))
-                val i=phase(0.04f,0.34f)
+                val i=phase(0.145f,0.31f)
                 icon.alpha=i; icon.scaleX=0.78f+0.22f*i; icon.scaleY=icon.scaleX
                 val n=phase(0.23f,0.52f)
                 name.alpha=n; name.translationY=dp(28)*(1f-n)
                 tagline.alpha=phase(0.43f,0.67f)
-                skip.alpha=phase(0.18f,0.4f)
+                skip.alpha=0.65f + 0.35f*phase(0.18f,0.4f)
+                if (t >= 1f) showSetup()
             }
             addListener(object: android.animation.AnimatorListenerAdapter() {
                 override fun onAnimationEnd(animation: android.animation.Animator) { if (!isSetup && !ending) showSetup() }
             })
             start()
+            }
         }
     }
     private fun page(): LinearLayout {
@@ -201,6 +215,17 @@ internal class WelcomeIntro(
                     }.show()
             }
         }
+        defaultStatus=option(content,"Set as Default Launcher","Choose Bolt as your Android home app") {
+            if (!activity.isDefaultLauncher()) {
+                try {
+                    if (android.os.Build.VERSION.SDK_INT >= 29)
+                        activity.showLauncherSelector(Constants.REQUEST_CODE_LAUNCHER_SELECTOR)
+                    else activity.startActivity(Intent(Settings.ACTION_HOME_SETTINGS))
+                } catch (_: android.content.ActivityNotFoundException) {
+                    activity.startActivity(Intent(Settings.ACTION_MANAGE_DEFAULT_APPS_SETTINGS))
+                }
+            }
+        }
         content.addView(label("Permissions are optional. You can enable them later.",13f,muted))
         primary(content,"Enter Bolt") { complete() }
         refreshPermissions()
@@ -233,6 +258,9 @@ internal class WelcomeIntro(
     }
     private fun contactsGranted() = ContextCompat.checkSelfPermission(activity,Manifest.permission.READ_CONTACTS)==PackageManager.PERMISSION_GRANTED
     fun refreshPermissions() {
+        val isDefault = activity.isDefaultLauncher()
+        defaultStatus?.text = if (isDefault) "✓  Bolt is your default launcher" else "Choose Bolt as your Android home app"
+        defaultStatus?.setTextColor(if (isDefault) gold else muted)
         contactsStatus?.text=if(contactsGranted()) "✓  Allowed" else "Allow contact search"
         contactsStatus?.setTextColor(if(contactsGranted()) gold else muted)
         powerStatus?.text=if(isAccessServiceEnabled(activity)) "✓  Enabled" else "Enable in Android accessibility settings"

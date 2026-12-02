@@ -429,9 +429,7 @@ class MainActivity : AppCompatActivity() {
         val host = supportFragmentManager.findFragmentById(R.id.nav_host_fragment)
         val drawer = host?.childFragmentManager?.primaryNavigationFragment as? app.olauncher.ui.AppDrawerFragment
         drawer?.revealWelcomeHome()
-        if (!isDefaultLauncher()) binding.root.postDelayed({
-            if (!isDestroyed && isResumed) viewModel.resetLauncherLiveData.call()
-        }, if (isSystemAnimationsDisabled() || isEinkDisplay()) 0L else 1500L)
+        // Default launcher selection is now an explicit step in welcome setup.
     }
 
     override fun onDestroy() {
@@ -464,6 +462,7 @@ class MainActivity : AppCompatActivity() {
                 // RoleManager has already applied the user's choice. Resetting
                 // the launcher here revokes it and brings the chooser back.
                 viewModel.isOlauncherDefault()
+                welcome?.refreshPermissions()
             }
         }
     }
