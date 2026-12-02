@@ -41,6 +41,7 @@ internal class WelcomeIntro(
         isFocusable = true
     }
     private var introAnimation: ValueAnimator? = null
+    private val soundtrack = WelcomeSoundtrack(activity)
     private var contactsStatus: TextView? = null
     private var powerStatus: TextView? = null
     private var selecting = false
@@ -92,8 +93,9 @@ internal class WelcomeIntro(
         val skip = label("Tap anywhere to skip", 13f, muted).apply { gravity=Gravity.CENTER }
         overlay.addView(skip, FrameLayout.LayoutParams(-1,dp(48),Gravity.BOTTOM).apply { bottomMargin=dp(18) })
         overlay.setOnClickListener { showSetup() }
+        soundtrack.start()
         introAnimation = ValueAnimator.ofFloat(0f,1f).apply {
-            duration=5000L
+            duration=9000L
             interpolator=android.view.animation.LinearInterpolator()
             addUpdateListener {
                 val t=it.animatedValue as Float
@@ -165,6 +167,7 @@ internal class WelcomeIntro(
     private fun showSetup() {
         if (ending) return
         isSetup=true; selecting=false
+        soundtrack.stop()
         introAnimation?.cancel(); introAnimation=null
         overlay.setOnClickListener(null); overlay.isClickable=true
         val content=page()
@@ -181,6 +184,22 @@ internal class WelcomeIntro(
                     try { activity.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) }
                     catch (_: android.content.ActivityNotFoundException) { }
                 }.show()
+        }
+        if (android.os.Build.VERSION.SDK_INT >= 33) {
+            option(content,"Restricted Settings","If Power Menu access is blocked, open Bolt's App info") {
+                AlertDialog.Builder(activity)
+                    .setTitle("Allow restricted settings")
+                    .setMessage("Only if Android blocks Power Menu access and you trust this app: open App info, tap the three-dot menu, choose Allow restricted settings if available, and confirm. Return here and enable Power Menu. Accessibility access is optional and can interact with your screen.")
+                    .setNegativeButton(android.R.string.cancel,null)
+                    .setPositiveButton("Open App info") { _,_ ->
+                        try {
+                            activity.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                                android.net.Uri.fromParts("package",activity.packageName,null)))
+                        } catch (_: android.content.ActivityNotFoundException) {
+                            Toast.makeText(activity,"Open Settings > Apps > Bolt Launcher",Toast.LENGTH_LONG).show()
+                        }
+                    }.show()
+            }
         }
         content.addView(label("Permissions are optional. You can enable them later.",13f,muted))
         primary(content,"Enter Bolt") { complete() }
@@ -231,7 +250,9 @@ internal class WelcomeIntro(
             overlay.animate().alpha(0f).setDuration(350L).setInterpolator(curve).withEndAction { finish() }.start()
         } else finish()
     }
+    fun pauseAudio() { soundtrack.stop() }
     fun dispose() {
+        soundtrack.stop()
         ending=true
         introAnimation?.cancel()
         overlay.animate().cancel()

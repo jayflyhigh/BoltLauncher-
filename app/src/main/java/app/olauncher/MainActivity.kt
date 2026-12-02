@@ -184,6 +184,11 @@ class MainActivity : AppCompatActivity() {
         launcherApps.registerCallback(launcherAppsCallback!!)
     }
 
+    override fun onPause() {
+        welcome?.pauseAudio()
+        super.onPause()
+    }
+
     override fun onStop() {
         isResumed = false
         backToHomeScreen()
