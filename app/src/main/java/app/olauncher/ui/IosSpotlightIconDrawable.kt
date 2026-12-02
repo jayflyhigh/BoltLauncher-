@@ -20,18 +20,34 @@ internal class IosSpotlightIconDrawable(context: Context, icon: Int, private val
         canvas.scale(bounds.width()/32f, bounds.height()/32f)
         val thunder = name.contains("thunder") || name.contains("lightning")
         val green = name.contains("call") || name.contains("phone") || name.contains("whatsapp") || name.contains("message")
-        val blue = name.contains("web") || name.contains("search")
-        p.color = if (thunder) 0xFF171A24.toInt() else if (green) 0xFF219B46.toInt() else if (blue) 0xFF1767C3.toInt() else 0xFF525A68.toInt()
-        p.alpha = opacity
-        p.style = Paint.Style.FILL
-        canvas.drawRoundRect(1f,1f,31f,31f,8f,8f,p)
-        if (thunder) {
-            p.style = Paint.Style.STROKE
-            p.strokeWidth = 1.4f
-            p.color = 0xFF8ABEFF.toInt()
-            p.alpha = opacity
-            canvas.drawRoundRect(1.7f,1.7f,30.3f,30.3f,7.4f,7.4f,p)
+        // Soft glass controls, with dedicated semantic colors instead of identical tiles.
+        val top = when {
+            thunder -> 0xFF434052.toInt()
+            name.contains("web") -> 0xFFF6FBFF.toInt()
+            green -> 0xFF53E489.toInt()
+            name.contains("search") -> 0xFF838B9D.toInt()
+            name.contains("theme") || name.contains("palette") -> 0xFFB59BFF.toInt()
+            else -> 0xFF929BAC.toInt()
         }
+        val bottom = when {
+            thunder -> 0xFF171821.toInt()
+            name.contains("web") -> 0xFFC0D7EF.toInt()
+            green -> 0xFF168B40.toInt()
+            name.contains("search") -> 0xFF424958.toInt()
+            name.contains("theme") || name.contains("palette") -> 0xFF6552A6.toInt()
+            else -> 0xFF444B5A.toInt()
+        }
+        p.style = Paint.Style.FILL
+        p.color = Color.WHITE
+        p.alpha = opacity
+        p.shader = LinearGradient(0f, 1f, 0f, 31f, top, bottom, Shader.TileMode.CLAMP)
+        canvas.drawRoundRect(1f,1f,31f,31f,9f,9f,p)
+        p.shader = null
+        p.style = Paint.Style.STROKE
+        p.strokeWidth = 0.9f
+        p.color = if (thunder) 0xFFE7C66C.toInt() else 0x99FFFFFF.toInt()
+        p.alpha = if (thunder) opacity else opacity * 55 / 100
+        canvas.drawRoundRect(1.5f,1.5f,30.5f,30.5f,8.5f,8.5f,p)
         p.color = Color.WHITE
         p.alpha = opacity
         p.strokeWidth = 2.1f
@@ -40,8 +56,26 @@ internal class IosSpotlightIconDrawable(context: Context, icon: Int, private val
         p.style = Paint.Style.STROKE
         fun line(x:Float,y:Float,xx:Float,yy:Float) = canvas.drawLine(x,y,xx,yy,p)
         when {
-            name.contains("search") -> { canvas.drawCircle(13.5f,13.5f,6f,p); line(18f,18f,24f,24f) }
-            name.contains("web") -> { canvas.drawCircle(16f,16f,10f,p); val needle=Path().apply { moveTo(21f,10f); lineTo(18f,18f); lineTo(11f,22f); lineTo(14f,14f); close() }; p.style=Paint.Style.FILL; canvas.drawPath(needle,p) }
+            thunder -> {
+                p.style = Paint.Style.FILL
+                p.color = 0xFFFFE47A.toInt()
+                p.alpha = opacity
+                val bolt = Path().apply {
+                    moveTo(18.5f, 3.5f); lineTo(6.5f, 17.8f); lineTo(14.3f, 17.8f)
+                    lineTo(12.6f, 28.5f); lineTo(25.5f, 12.7f); lineTo(17.8f, 12.7f); close()
+                }
+                canvas.drawPath(bolt, p)
+            }
+            name == "dock_search" || name.contains("search") -> { canvas.drawCircle(13.5f,13.5f,6f,p); line(18f,18f,24f,24f) }
+            name.contains("web") -> {
+                p.color=0xFF1476D4.toInt(); p.style=Paint.Style.FILL; canvas.drawCircle(16f,16f,11f,p)
+                p.color=Color.WHITE; p.style=Paint.Style.STROKE; p.strokeWidth=0.9f; canvas.drawCircle(16f,16f,9.5f,p)
+                p.style=Paint.Style.FILL
+                p.color=0xFFFF453A.toInt()
+                canvas.drawPath(Path().apply { moveTo(22f,9f); lineTo(17.5f,17.5f); lineTo(14.5f,14.5f); close() },p)
+                p.color=Color.WHITE
+                canvas.drawPath(Path().apply { moveTo(10f,23f); lineTo(14.5f,14.5f); lineTo(17.5f,17.5f); close() },p)
+            }
             name.contains("whatsapp") -> { canvas.drawCircle(16f,15f,9f,p); line(9f,21f,7f,26f); line(7f,26f,14f,23f); line(12f,11f,11f,15f); line(11f,15f,17f,20f); line(17f,20f,21f,18f) }
             name.contains("call") || name.contains("phone") -> { p.style=Paint.Style.FILL; val handset=Path().apply { moveTo(8f,6f); quadTo(10f,5f,12f,7f); lineTo(15f,11f); quadTo(16f,13f,12f,15f); quadTo(14f,20f,19f,21f); quadTo(21f,17f,23f,19f); lineTo(26f,23f); quadTo(27f,27f,22f,27f); quadTo(10f,24f,6f,12f); quadTo(5f,8f,8f,6f); close() }; canvas.drawPath(handset,p) }
             name.contains("transparency") -> { canvas.drawRoundRect(6f,6f,20f,20f,3f,3f,p); canvas.drawRoundRect(12f,12f,26f,26f,3f,3f,p) }
@@ -49,7 +83,6 @@ internal class IosSpotlightIconDrawable(context: Context, icon: Int, private val
             name.contains("settings") -> { canvas.drawCircle(16f,16f,7f,p); canvas.drawCircle(16f,16f,2.5f,p); for (i in 0..7) { val a=i*Math.PI/4; line(16f+8f*kotlin.math.cos(a).toFloat(),16f+8f*kotlin.math.sin(a).toFloat(),16f+11f*kotlin.math.cos(a).toFloat(),16f+11f*kotlin.math.sin(a).toFloat()) } }
             name.contains("power") -> { canvas.drawArc(7f,7f,25f,25f,-45f,270f,false,p); line(16f,5f,16f,15f) }
             name.contains("message") -> { p.style=Paint.Style.FILL; canvas.drawRoundRect(6f,7f,26f,22f,7f,7f,p); val tail=Path().apply { moveTo(10f,20f); lineTo(9f,26f); lineTo(17f,21f); close() }; canvas.drawPath(tail,p) }
-            name.contains("thunder") || name.contains("lightning") -> { p.style=Paint.Style.FILL; p.color=0xFFFFD60A.toInt(); p.alpha=opacity; val bolt=Path().apply { moveTo(18f,4f); lineTo(8f,18f); lineTo(15f,18f); lineTo(13f,28f); lineTo(25f,12f); lineTo(18f,12f); close() }; canvas.drawPath(bolt,p) }
             else -> glyph?.let { it.setTint(Color.WHITE); it.alpha=opacity; it.setBounds(6,6,26,26); it.draw(canvas) }
         }
         canvas.restoreToCount(save)
