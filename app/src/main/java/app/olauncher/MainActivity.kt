@@ -59,6 +59,8 @@ class MainActivity : AppCompatActivity() {
     private var messageDialog: OlDialog? = null
     private var welcome: app.olauncher.ui.WelcomeIntro? = null
     private var revealAfterSetup = false
+    private var revealCover: android.view.View? = null
+    private var revealDrawer: app.olauncher.ui.AppDrawerFragment? = null
     private var revealSound: app.olauncher.ui.WelcomeSoundtrack? = null
 
 //    override fun onBackPressed() {
@@ -120,7 +122,13 @@ class MainActivity : AppCompatActivity() {
             }.also { it.start(savedInstanceState?.getBoolean("welcomeSetup") == true) }
         } else if (prefs.welcomeRevealPending) {
             revealAfterSetup = true
-            prefs.welcomeRevealPending = false
+            // Cover the freshly recreated layout before its first draw, including while audio is prepared.
+            revealCover = android.view.View(this).apply {
+                setBackgroundColor(android.graphics.Color.BLACK)
+                isClickable = true
+                importantForAccessibility = android.view.View.IMPORTANT_FOR_ACCESSIBILITY_NO
+                binding.root.addView(this, android.widget.FrameLayout.LayoutParams(-1, -1))
+            }
             binding.root.post { revealWelcomeHome() }
         }
         registerShortcutCallback()
@@ -154,6 +162,7 @@ class MainActivity : AppCompatActivity() {
         viewModel.isPrivateSpaceToggling = false
         viewModel.getAppList()
         welcome?.refreshAfterResume()
+        if (revealAfterSetup) binding.root.post { revealWelcomeHome() }
     }
 
     private fun registerShortcutCallback() {
@@ -191,8 +200,12 @@ class MainActivity : AppCompatActivity() {
     }
 
     override fun onPause() {
+        isResumed = false
         revealSound?.stop()
         revealSound = null
+        revealDrawer?.finishWelcomeReveal()
+        revealDrawer = null
+        if (!revealAfterSetup) removeRevealCover()
         welcome?.pauseAudio()
         super.onPause()
     }
@@ -432,20 +445,40 @@ class MainActivity : AppCompatActivity() {
         welcome?.refreshPermissions()
     }
 
+    private fun removeRevealCover() {
+        revealCover?.let { binding.root.removeView(it) }
+        revealCover = null
+    }
+
     private fun revealWelcomeHome() {
-        if (!revealAfterSetup || isDestroyed) return
+        if (!revealAfterSetup || isDestroyed || !isResumed) return
         revealAfterSetup = false
+        prefs.welcomeRevealPending = false
         val host = supportFragmentManager.findFragmentById(R.id.nav_host_fragment)
         val drawer = host?.childFragmentManager?.primaryNavigationFragment as? app.olauncher.ui.AppDrawerFragment
-        if (drawer != null) {
-            val sound = app.olauncher.ui.WelcomeSoundtrack(this)
-            revealSound = sound
-            if (isSystemAnimationsDisabled() || isEinkDisplay()) drawer.revealWelcomeHome()
-            else sound.start(canPlay = { !isDestroyed && !isFinishing && isResumed && revealSound === sound }, homeReveal = true) {
-                if (!isDestroyed && revealSound === sound) drawer.revealWelcomeHome()
+        if (drawer == null || isSystemAnimationsDisabled() || isEinkDisplay() || !drawer.prepareWelcomeReveal()) {
+            removeRevealCover()
+            return
+        }
+        revealDrawer = drawer
+        val sound = app.olauncher.ui.WelcomeSoundtrack(this)
+        revealSound = sound
+        sound.start(canPlay = { !isDestroyed && !isFinishing && isResumed && revealSound === sound }, homeReveal = true) {
+            if (!isDestroyed && revealSound === sound) {
+                // All elements are already hidden. Remove the cover and start once, in the same UI frame.
+                drawer.revealWelcomeHome()
+                removeRevealCover()
             }
         }
-        // Default launcher selection is now an explicit step in welcome setup.
+        // Fallback if audio preparation is stalled: never leave an opaque cover on the launcher.
+        binding.root.postDelayed({
+            if (!isDestroyed && revealCover != null && revealSound === sound) {
+                sound.stop()
+                revealSound = null
+                drawer.revealWelcomeHome()
+                removeRevealCover()
+            }
+        }, 1500L)
     }
 
     override fun onDestroy() {
