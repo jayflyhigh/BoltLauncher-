@@ -1,0 +1,65 @@
+<resources>
+    <string name="bolt_nothing_ui" translatable="false">Nothing UI</string>
+
+    <!-- Monochrome industrial surfaces and signal red. -->
+    <style name="NothingUiOverlay">
+        <item name="mainFontFamily">sans-serif</item>
+        <item name="android:textColorPrimary">#F5F5F5</item>
+        <item name="android:textColorSecondary">#BEBEBE</item>
+        <item name="colorAccent">#E33939</item>
+        <item name="primaryColor">#F5F5F5</item>
+        <item name="primaryColorTrans50">#99BEBEBE</item>
+        <item name="primaryColorTrans80">#CCF5F5F5</item>
+        <item name="primaryInverseColor">#111111</item>
+        <item name="primaryColorInverseTrans90">#E6111111</item>
+        <item name="primaryColorInverseTrans80">#CC111111</item>
+        <item name="primaryColorInverseTrans50">#80111111</item>
+        <item name="primaryShadeColor">#252525</item>
+        <item name="primaryShadeDarkColor">#111111</item>
+        <item name="dialogShadeColor">#252525</item>
+
+        <item name="boltDockTopColor">#111111</item>
+        <item name="boltDockColor">#111111</item>
+        <item name="boltPanelColor">#111111</item>
+        <item name="boltPanelEndColor">#111111</item>
+        <item name="boltPanelOutlineColor">#555555</item>
+        <item name="boltPanelCornerRadius">24dp</item>
+        <item name="boltRowColor">#1B1B1B</item>
+        <item name="boltRowBottomColor">#1B1B1B</item>
+        <item name="boltRowOutlineColor">#343434</item>
+        <item name="boltSelectedRowColor">#303030</item>
+        <item name="boltSelectedRowEndColor">#303030</item>
+        <item name="boltSelectedRowOutlineColor">#FF5050</item>
+        <item name="boltSelectedRowOutlineWidth">1dp</item>
+        <item name="boltSelectedRowTextColor">#FFFFFF</item>
+        <item name="boltSelectedRowSecondaryColor">#D0D0D0</item>
+        <item name="boltSelectedTypoHintColor">#FF8282</item>
+        <item name="boltResultTextColor">#F5F5F5</item>
+        <item name="boltResultSecondaryColor">#BEBEBE</item>
+        <item name="boltResultActionColor">#F5F5F5</item>
+        <item name="boltSearchSectionColor">#D0D0D0</item>
+
+        <item name="boltDialogTopColor">#252525</item>
+        <item name="boltDialogBottomColor">#111111</item>
+        <item name="boltDialogOutlineColor">#555555</item>
+        <item name="boltPopupTopColor">?attr/boltDialogTopColor</item>
+        <item name="boltPopupBottomColor">?attr/boltDialogBottomColor</item>
+        <item name="boltPopupOutlineColor">?attr/boltDialogOutlineColor</item>
+        <item name="boltHomeMenuTextColor">#F5F5F5</item>
+        <item name="boltSettingsSurfaceColor">#111111</item>
+        <item name="boltSettingsCardColor">#252525</item>
+        <item name="boltSettingsCardBottomColor">#111111</item>
+        <item name="boltSettingsCardOutlineColor">#454545</item>
+        <item name="boltThunderDockColor">#242424</item>
+        <item name="boltThunderPulseColor">#FF5050</item>
+        <item name="boltSearchCursorColor">#FF5050</item>
+        <item name="boltThunderCursorColor">#FF5050</item>
+        <item name="boltThunderMatchTextColor">#FF7777</item>
+        <item name="boltIconTileTopColor">#252525</item>
+        <item name="boltIconTileBottomColor">#252525</item>
+        <item name="boltIconTileOutlineColor">#555555</item>
+        <item name="boltIconTileGlyphColor">#FFFFFF</item>
+        <item name="boltNormalRowCornerRadius">14dp</item>
+        <item name="boltSelectedRowCornerRadius">18dp</item>
+    </style>
+</resources>
