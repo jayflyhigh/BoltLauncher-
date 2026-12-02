@@ -213,6 +213,7 @@ class Prefs(context: Context) {
         OCARINA("ocarina", R.string.bolt_ocarina, R.style.OcarinaOverlay),
         PAPER_NOTEBOOK("paper_notebook", R.string.bolt_paper_notebook, R.style.PaperNotebookOverlay),
         SMOKED_GLASS("smoked_glass", R.string.bolt_smoked_glass, R.style.SmokedGlassOverlay),
+        IOS_SPOTLIGHT("ios_spotlight", R.string.bolt_ios_spotlight, R.style.IosSpotlightOverlay),
         NOTHING_UI("nothing_ui", R.string.bolt_nothing_ui, R.style.NothingUiOverlay),
         WINDOWS_95("windows_95", R.string.bolt_windows_95, R.style.Windows95Overlay),
         WINDOWS_XP("windows_xp", R.string.bolt_windows_xp, R.style.WindowsXpOverlay),

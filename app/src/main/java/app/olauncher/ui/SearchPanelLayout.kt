@@ -217,6 +217,7 @@ class SearchPanelLayout(context: Context, attrs: AttributeSet?) : FrameLayout(co
         visibleHeight = start
         animator = ValueAnimator.ofFloat(start, target).apply {
             duration = when (themePrefs.launcherTheme) {
+                app.olauncher.data.Prefs.LauncherTheme.IOS_SPOTLIGHT -> 290L
                 app.olauncher.data.Prefs.LauncherTheme.NOTHING_UI -> 240L
                 app.olauncher.data.Prefs.LauncherTheme.NEO_BRUTALISM -> 150L
                 app.olauncher.data.Prefs.LauncherTheme.MATERIAL_EXPRESSIVE -> 320L
@@ -224,6 +225,7 @@ class SearchPanelLayout(context: Context, attrs: AttributeSet?) : FrameLayout(co
                 else -> LauncherMotion.MODE_DURATION
             }
             interpolator = when (themePrefs.launcherTheme) {
+                app.olauncher.data.Prefs.LauncherTheme.IOS_SPOTLIGHT -> android.view.animation.PathInterpolator(0.18f, 0.85f, 0.25f, 1f)
                 app.olauncher.data.Prefs.LauncherTheme.NOTHING_UI -> android.view.animation.PathInterpolator(0.22f, 0f, 0.12f, 1f)
                 app.olauncher.data.Prefs.LauncherTheme.NEO_BRUTALISM -> android.view.animation.DecelerateInterpolator(2f)
                 app.olauncher.data.Prefs.LauncherTheme.MATERIAL_EXPRESSIVE -> android.view.animation.PathInterpolator(0.16f, 0.7f, 0.15f, 1f)

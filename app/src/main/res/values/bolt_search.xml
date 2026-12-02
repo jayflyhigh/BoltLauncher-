@@ -55,7 +55,9 @@
     <string name="bolt_launcher_settings" translatable="false">Launcher Settings</string>
     <string name="bolt_system_settings" translatable="false">System Settings</string>
     <string name="bolt_system_settings_unavailable" translatable="false">System settings are unavailable</string>
-    <string name="bolt_theme" translatable="false">Theme</string>
+    <string name="bolt_theme" translatable="false">Themes</string>
+    <string name="bolt_search_themes_hint" translatable="false">Search themes</string>
+    <string name="bolt_no_themes_found" translatable="false">No themes found</string>
     <string name="bolt_theme_default" translatable="false">Default</string>
     <string name="bolt_frosted_glass" translatable="false">Frosted Glass</string>
     <string name="bolt_liquid_glass" translatable="false">Liquid Glass</string>
