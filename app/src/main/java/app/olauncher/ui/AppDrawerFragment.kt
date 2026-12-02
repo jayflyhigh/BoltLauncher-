@@ -1597,15 +1597,45 @@ class AppDrawerFragment : BaseFragment() {
         }
     }
 
+    private var welcomeRevealPieces: List<View> = emptyList()
+    private var welcomeRevealRunning = false
+
+    internal fun prepareWelcomeReveal(): Boolean {
+        if (_binding == null || !isHomePage || expanded || !LauncherMotion.isEnabled(requireContext())) return false
+        welcomeRevealPieces = listOf(binding.searchPanel, binding.search, binding.dockSearchDestinations, binding.dockBolt)
+            .filter { it.isVisible }
+        if (welcomeRevealPieces.isEmpty()) return false
+        welcomeRevealRunning = true
+        welcomeRevealPieces.forEach { view ->
+            view.animate().cancel()
+            view.alpha = 0f
+            view.translationY = 14f * resources.displayMetrics.density
+        }
+        return true
+    }
+
     internal fun revealWelcomeHome() {
-        if (_binding == null || !isHomePage || expanded || !LauncherMotion.isEnabled(requireContext())) return
-        val pieces = listOf(binding.searchPanel, binding.search, binding.dockSearchDestinations, binding.dockBolt)
-        pieces.filter { it.isVisible }.forEachIndexed { index, view ->
+        if (!welcomeRevealRunning || _binding == null) return
+        val pieces = welcomeRevealPieces
+        pieces.forEachIndexed { index, view ->
+            // Reapply hidden state before removing the cover, in case a dock refresh ran while preparing audio.
             view.alpha = 0f
             view.translationY = 14f * resources.displayMetrics.density
             view.animate().alpha(1f).translationY(0f)
                 .setStartDelay(index * 480L).setDuration(850L)
-                .setInterpolator(android.view.animation.PathInterpolator(0.18f, 0.8f, 0.22f, 1f)).start()
+                .setInterpolator(android.view.animation.PathInterpolator(0.18f, 0.8f, 0.22f, 1f))
+                .withEndAction { if (index == pieces.lastIndex) finishWelcomeReveal() }.start()
+        }
+    }
+
+    internal fun finishWelcomeReveal() {
+        val pieces = welcomeRevealPieces
+        welcomeRevealPieces = emptyList()
+        welcomeRevealRunning = false
+        pieces.forEach { view ->
+            view.animate().withEndAction(null).cancel()
+            view.alpha = 1f
+            view.translationY = 0f
         }
     }
 
@@ -1616,7 +1646,8 @@ class AppDrawerFragment : BaseFragment() {
         bolt.isEnabled = available
         bolt.importantForAccessibility = if (available) View.IMPORTANT_FOR_ACCESSIBILITY_AUTO
             else View.IMPORTANT_FOR_ACCESSIBILITY_NO
-        bolt.alpha = if (available) 1f else (boltProgress * 3f).coerceAtMost(1f)
+        if (!welcomeRevealRunning || bolt !in welcomeRevealPieces)
+            bolt.alpha = if (available) 1f else (boltProgress * 3f).coerceAtMost(1f)
     }
 
     private fun updateContactButton(button: View, visible: Boolean, enabled: Boolean) {
@@ -2952,6 +2983,7 @@ class AppDrawerFragment : BaseFragment() {
     }
 
     override fun onDestroyView() {
+        finishWelcomeReveal()
         transparencyEditor?.cancel()
         wallpaperScan?.cancel()
         stopWatchingWallpaper()

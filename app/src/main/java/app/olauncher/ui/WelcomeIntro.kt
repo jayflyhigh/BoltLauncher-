@@ -308,7 +308,11 @@ internal class WelcomeIntro(
         soundtrack.stop()
         introAnimation?.cancel(); introAnimation=null
         if(motion) {
-            overlay.animate().alpha(0f).setDuration(350L).setInterpolator(curve).withEndAction { finish() }.start()
+            // Fade the menu content, not the opaque background. The old theme must never peek through.
+            val content = overlay.getChildAt(0)
+            if (content != null) content.animate().alpha(0f).setDuration(350L)
+                .setInterpolator(curve).withEndAction { finish() }.start()
+            else finish()
         } else finish()
     }
     fun pauseAudio() {
