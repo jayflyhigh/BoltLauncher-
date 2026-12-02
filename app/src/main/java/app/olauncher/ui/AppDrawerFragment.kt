@@ -1597,6 +1597,18 @@ class AppDrawerFragment : BaseFragment() {
         }
     }
 
+    internal fun revealWelcomeHome() {
+        if (_binding == null || !isHomePage || expanded || !LauncherMotion.isEnabled(requireContext())) return
+        val pieces = listOf(binding.searchPanel, binding.search, binding.dockSearchDestinations, binding.dockBolt)
+        pieces.filter { it.isVisible }.forEachIndexed { index, view ->
+            view.alpha = 0f
+            view.translationY = 14f * resources.displayMetrics.density
+            view.animate().alpha(1f).translationY(0f)
+                .setStartDelay(index * 480L).setDuration(850L)
+                .setInterpolator(android.view.animation.PathInterpolator(0.18f, 0.8f, 0.22f, 1f)).start()
+        }
+    }
+
     private fun updateBoltVisibility() {
         val available = flag == Constants.FLAG_LAUNCH_APP && (!expanded || thunderMode)
         val bolt = binding.dockBolt
