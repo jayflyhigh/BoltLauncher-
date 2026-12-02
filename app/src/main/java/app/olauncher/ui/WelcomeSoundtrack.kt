@@ -16,6 +16,10 @@ internal class WelcomeSoundtrack(context: Context) {
     private var track: AudioTrack? = null
     private var generation = 0
     private var focus: android.media.AudioFocusRequest? = null
+    private var legacyFocus = false
+    private val focusListener = AudioManager.OnAudioFocusChangeListener { change ->
+        if (change < 0) main.post { stop() }
+    }
     private val attributes = AudioAttributes.Builder()
         .setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build()
 
@@ -29,12 +33,20 @@ internal class WelcomeSoundtrack(context: Context) {
             main.post {
                 if (token != generation) return@post
                 try {
-                    val request = android.media.AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK)
-                        .setAudioAttributes(attributes)
-                        .setOnAudioFocusChangeListener { change -> if (change < 0) stop() }
-                        .build()
-                    if (manager.requestAudioFocus(request) != AudioManager.AUDIOFOCUS_REQUEST_GRANTED) return@post
-                    focus = request
+                    if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
+                        val request = android.media.AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK)
+                            .setAudioAttributes(attributes)
+                            .setOnAudioFocusChangeListener(focusListener, main)
+                            .build()
+                        if (manager.requestAudioFocus(request) != AudioManager.AUDIOFOCUS_REQUEST_GRANTED) return@post
+                        focus = request
+                    } else {
+                        @Suppress("DEPRECATION")
+                        val result = manager.requestAudioFocus(focusListener, AudioManager.STREAM_MUSIC,
+                            AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK)
+                        if (result != AudioManager.AUDIOFOCUS_REQUEST_GRANTED) return@post
+                        legacyFocus = true
+                    }
                     val player = AudioTrack.Builder().setAudioAttributes(attributes)
                         .setAudioFormat(AudioFormat.Builder().setSampleRate(RATE)
                             .setEncoding(AudioFormat.ENCODING_PCM_16BIT)
@@ -58,7 +70,13 @@ internal class WelcomeSoundtrack(context: Context) {
             player.release()
         }
         track = null
-        focus?.let { manager.abandonAudioFocusRequest(it) }
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
+            focus?.let { manager.abandonAudioFocusRequest(it) }
+        } else if (legacyFocus) {
+            @Suppress("DEPRECATION")
+            manager.abandonAudioFocus(focusListener)
+        }
+        legacyFocus = false
         focus = null
     }
 
