@@ -23,7 +23,7 @@ internal class WelcomeSoundtrack(context: Context) {
     private val attributes = AudioAttributes.Builder()
         .setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build()
 
-    fun start(onReady: () -> Unit) {
+    fun start(canPlay: () -> Boolean, onReady: () -> Unit) {
         stop()
         if (manager.getStreamVolume(AudioManager.STREAM_MUSIC) == 0) { onReady(); return }
         val token = generation
@@ -31,6 +31,7 @@ internal class WelcomeSoundtrack(context: Context) {
             val pcm = try { synthesize() } catch (_: Exception) { null }
             main.post {
                 if (token != generation) return@post
+                if (!canPlay()) { onReady(); return@post }
                 if (pcm == null) { onReady(); return@post }
                 try {
                     if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
@@ -71,11 +72,14 @@ internal class WelcomeSoundtrack(context: Context) {
 
     fun stop() {
         generation++
-        track?.let { player ->
-            try { player.stop() } catch (_: Exception) {}
-            player.release()
-        }
+        val player = track
         track = null
+        if (player != null) {
+            try { player.setVolume(0f) } catch (_: Exception) {}
+            try { player.pause() } catch (_: Exception) {}
+            try { player.stop() } catch (_: Exception) {}
+            try { player.release() } catch (_: Exception) {}
+        }
         if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
             focus?.let { manager.abandonAudioFocusRequest(it) }
         } else if (legacyFocus) {

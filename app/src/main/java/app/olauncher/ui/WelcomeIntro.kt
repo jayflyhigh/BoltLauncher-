@@ -101,7 +101,7 @@ internal class WelcomeIntro(
         overlay.addView(skip, FrameLayout.LayoutParams(-1,dp(48),Gravity.BOTTOM).apply { bottomMargin=dp(18) })
         overlay.setOnClickListener { showSetup() }
         icon.alpha = 0f; name.alpha = 0f; tagline.alpha = 0f; skip.alpha = 0.65f
-        soundtrack.start {
+        soundtrack.start(canPlay = { !isSetup && !ending && overlay.isAttachedToWindow && !activity.isFinishing && !activity.isDestroyed }) {
             if (isSetup || ending) return@start
             introAnimation = ValueAnimator.ofFloat(0f,1f).apply {
             duration=11000L
@@ -181,9 +181,9 @@ internal class WelcomeIntro(
     }
     private fun showSetup() {
         if (ending) return
-        prefs.welcomeIntroSeen = true
         isSetup=true; selecting=false
         soundtrack.stop()
+        prefs.welcomeIntroSeen = true
         introAnimation?.cancel(); introAnimation=null
         overlay.setOnClickListener(null); overlay.isClickable=true
         val content=page()
@@ -285,19 +285,24 @@ internal class WelcomeIntro(
     private fun complete() {
         if(ending) return
         ending=true
+        soundtrack.stop()
+        introAnimation?.cancel(); introAnimation=null
         if(motion) {
             overlay.animate().alpha(0f).setDuration(350L).setInterpolator(curve).withEndAction { finish() }.start()
         } else finish()
     }
-    fun pauseAudio() { soundtrack.stop() }
+    fun pauseAudio() {
+        soundtrack.stop()
+        if (!isSetup && !ending) showSetup()
+    }
     fun refreshAfterResume() {
         refreshPermissions()
         overlay.postDelayed({ if (!ending && overlay.isAttachedToWindow) refreshPermissions() }, 350L)
         overlay.postDelayed({ if (!ending && overlay.isAttachedToWindow) refreshPermissions() }, 1000L)
     }
     fun dispose() {
-        soundtrack.stop()
         ending=true
+        soundtrack.stop()
         introAnimation?.cancel()
         overlay.animate().cancel()
         host.removeView(overlay)
