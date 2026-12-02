@@ -254,7 +254,13 @@ class Prefs(context: Context) {
             prefs.edit { putString("LAUNCHER_THEME", migrated.key) }
             return migrated
         }
-        set(value) = prefs.edit { putString("LAUNCHER_THEME", value.key) }
+        set(value) {
+            val changed = launcherTheme != value
+            prefs.edit {
+                putString("LAUNCHER_THEME", value.key)
+                if (changed) putBoolean("WELCOME_REVEAL_PENDING", true)
+            }
+        }
 
     var themeTransparency: Int
         get() = prefs.getInt("THEME_TRANSPARENCY_${launcherTheme.key}", 0).coerceIn(0, 100)

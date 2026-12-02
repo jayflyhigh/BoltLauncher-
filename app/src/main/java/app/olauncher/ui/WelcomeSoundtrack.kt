@@ -23,12 +23,12 @@ internal class WelcomeSoundtrack(context: Context) {
     private val attributes = AudioAttributes.Builder()
         .setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build()
 
-    fun start(canPlay: () -> Boolean, homeReveal: Boolean = false, onReady: () -> Unit) {
+    fun start(canPlay: () -> Boolean, homeReveal: Boolean = false, theme: app.olauncher.data.Prefs.LauncherTheme = app.olauncher.data.Prefs.LauncherTheme.DEFAULT, onReady: () -> Unit) {
         stop()
         if (manager.getStreamVolume(AudioManager.STREAM_MUSIC) == 0) { onReady(); return }
         val token = generation
         Thread {
-            val pcm = try { if (homeReveal) synthesizeReveal() else synthesize() } catch (_: Exception) { null }
+            val pcm = try { if (homeReveal) ThemeStartup.render(theme, RATE) else synthesize() } catch (_: Exception) { null }
             main.post {
                 if (token != generation) return@post
                 if (!canPlay()) { onReady(); return@post }
@@ -89,25 +89,6 @@ internal class WelcomeSoundtrack(context: Context) {
         }
         legacyFocus = false
         focus = null
-    }
-
-    // A separate short, non-looping sonic logo for the four staggered home elements.
-    private fun synthesizeReveal(): ShortArray {
-        val notes = doubleArrayOf(293.66, 369.99, 440.0, 587.33)
-        return ShortArray((RATE * 2.4).toInt()) { i ->
-            val t = i.toDouble() / RATE
-            var sum = 0.0
-            for (n in notes.indices) {
-                val age = t - n * 0.48
-                if (age >= 0) {
-                    val env = min(1.0, age / 0.07) * exp(-age * 3.2)
-                    sum += env * (sin(2 * PI * notes[n] * age) + 0.25 * sin(4 * PI * notes[n] * age)) * 0.15
-                }
-            }
-            val fade = ((2.35 - t) / 0.45).coerceIn(0.0,1.0)
-            val pad = min(1.0,t/0.35) * 0.035 * (sin(2*PI*146.83*t)+sin(2*PI*220*t)+sin(2*PI*293.66*t))
-            (tanh(sum + pad) * fade * 26000).toInt().toShort()
-        }
     }
 
     private fun synthesize(): ShortArray {
