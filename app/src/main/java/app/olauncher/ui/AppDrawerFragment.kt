@@ -442,6 +442,11 @@ class AppDrawerFragment : BaseFragment() {
     }
 
     private fun ImageView.fitDockIcon(defaultIcon: Int) {
+        if (prefs.launcherTheme == Prefs.LauncherTheme.IOS_SPOTLIGHT) {
+            setPadding(0, 0, 0, 0)
+            scaleType = ImageView.ScaleType.CENTER_INSIDE
+            return
+        }
         if (prefs.launcherTheme == Prefs.LauncherTheme.NOTHING_UI || prefs.launcherTheme == Prefs.LauncherTheme.WINDOWS_95 || prefs.launcherTheme == Prefs.LauncherTheme.BLOCKBUSTER || prefs.launcherTheme == Prefs.LauncherTheme.NEO_BRUTALISM || prefs.launcherTheme == Prefs.LauncherTheme.MATERIAL_EXPRESSIVE) {
             val inset = (2f * resources.displayMetrics.density).toInt()
             setPadding(inset, inset, inset, inset)
@@ -479,7 +484,7 @@ class AppDrawerFragment : BaseFragment() {
         windowsXpTheme = prefs.launcherTheme == Prefs.LauncherTheme.WINDOWS_XP
         liquidGlass = prefs.launcherTheme == Prefs.LauncherTheme.LIQUID_GLASS
         usesThemeTileIcons = when (prefs.launcherTheme) {
-            Prefs.LauncherTheme.NOTHING_UI, Prefs.LauncherTheme.WINDOWS_95, Prefs.LauncherTheme.MATERIAL_EXPRESSIVE, Prefs.LauncherTheme.NEO_BRUTALISM, Prefs.LauncherTheme.BLOCKBUSTER, Prefs.LauncherTheme.OCARINA, Prefs.LauncherTheme.PALM_PILOT, Prefs.LauncherTheme.WII_U, Prefs.LauncherTheme.SEATTLE_SEAHAWKS -> true
+            Prefs.LauncherTheme.IOS_SPOTLIGHT, Prefs.LauncherTheme.NOTHING_UI, Prefs.LauncherTheme.WINDOWS_95, Prefs.LauncherTheme.MATERIAL_EXPRESSIVE, Prefs.LauncherTheme.NEO_BRUTALISM, Prefs.LauncherTheme.BLOCKBUSTER, Prefs.LauncherTheme.OCARINA, Prefs.LauncherTheme.PALM_PILOT, Prefs.LauncherTheme.WII_U, Prefs.LauncherTheme.SEATTLE_SEAHAWKS -> true
             else -> false
         }
         val dockIcons = with(binding) {
@@ -1987,6 +1992,7 @@ class AppDrawerFragment : BaseFragment() {
             menuRows.forEach { tintCompoundDrawables(it, iconTint) }
         }
         menuRows.forEachIndexed { index, row ->
+            if (prefs.launcherTheme == Prefs.LauncherTheme.IOS_SPOTLIGHT) return@forEachIndexed
             val icons = row.compoundDrawablesRelative
             val defaults = defaultMenuIcons[index]
             val fitted = icons.mapIndexed { slot, icon ->

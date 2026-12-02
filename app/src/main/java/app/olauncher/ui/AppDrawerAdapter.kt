@@ -525,7 +525,7 @@ class AppDrawerAdapter(
                         searchUninstall.setXpIcon(R.drawable.xp_delete)
                     }
                     Prefs.LauncherTheme.PALM_PILOT, Prefs.LauncherTheme.LIQUID_GLASS, Prefs.LauncherTheme.WII_U,
-                    Prefs.LauncherTheme.NOTHING_UI, Prefs.LauncherTheme.WINDOWS_95, Prefs.LauncherTheme.MATERIAL_EXPRESSIVE, Prefs.LauncherTheme.NEO_BRUTALISM, Prefs.LauncherTheme.BLOCKBUSTER, Prefs.LauncherTheme.OCARINA, Prefs.LauncherTheme.SEATTLE_SEAHAWKS -> {
+                    Prefs.LauncherTheme.IOS_SPOTLIGHT, Prefs.LauncherTheme.NOTHING_UI, Prefs.LauncherTheme.WINDOWS_95, Prefs.LauncherTheme.MATERIAL_EXPRESSIVE, Prefs.LauncherTheme.NEO_BRUTALISM, Prefs.LauncherTheme.BLOCKBUSTER, Prefs.LauncherTheme.OCARINA, Prefs.LauncherTheme.SEATTLE_SEAHAWKS -> {
                         searchRename.setAppActionTileIcon(R.drawable.ic_rename)
                         searchPlayStore.setAppActionTileIcon(R.drawable.bolt_play_store_icon)
                         searchAddAlias.setAppActionTileIcon(R.drawable.bolt_add_alias_icon)
@@ -726,8 +726,9 @@ class AppDrawerAdapter(
                     (appModel as? AppModel.PinnedShortcut)?.shortcutId,
                 )
                 val cached = iconCache.get(key)
-                appIcon.setImageDrawable(cached?.newDrawable(root.resources)
-                    ?: root.context.packageManager.defaultActivityIcon)
+                val initialIcon = cached?.newDrawable(root.resources) ?: root.context.packageManager.defaultActivityIcon
+                val spotlight = Prefs(root.context).launcherTheme == Prefs.LauncherTheme.IOS_SPOTLIGHT
+                appIcon.setImageDrawable(if (spotlight) IosAppIconDrawable(initialIcon) else initialIcon)
                 if (cached == null) {
                     val context = root.context.applicationContext
                     val resources = root.resources
@@ -762,7 +763,7 @@ class AppDrawerAdapter(
                         }
                         ensureActive()
                         icon?.constantState?.let { iconCache.put(key, it) }
-                        if (icon != null) appIcon.setImageDrawable(icon)
+                        if (icon != null) appIcon.setImageDrawable(if (spotlight) IosAppIconDrawable(icon) else icon)
                     }
                 }
             } else {
