@@ -68,7 +68,7 @@ internal data class SearchHints(
                 R.string.bolt_hint_smoke_thunder,
                 R.string.bolt_hint_smoke_rename,
             )
-            Prefs.LauncherTheme.WINDOWS_XP -> SearchHints(
+            Prefs.LauncherTheme.WINDOWS_95, Prefs.LauncherTheme.WINDOWS_XP -> SearchHints(
                 R.string.bolt_hint_xp_home,
                 R.string.bolt_hint_xp_regular,
                 R.string.bolt_hint_xp_destination,
