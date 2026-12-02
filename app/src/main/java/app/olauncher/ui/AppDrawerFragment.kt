@@ -164,6 +164,9 @@ class AppDrawerFragment : BaseFragment() {
     private lateinit var normalResults: ConcatAdapter
     private val contactsFirst get() = normalResults.adapters.firstOrNull() === contactResults
     private lateinit var settingsResults: HomeSettingsSearchAdapter
+    private lateinit var themeResults: ThemeSearchAdapter
+    private var themesOnly = false
+    private var themeReturnQuery = ""
     private lateinit var settingsSection: SearchSectionAdapter
     private lateinit var calculatorResult: CalculatorResultAdapter
     private var calculatorQuery: String? = null
@@ -327,7 +330,7 @@ class AppDrawerFragment : BaseFragment() {
         requireActivity().onBackPressedDispatcher.addCallback(viewLifecycleOwner,
             object : androidx.activity.OnBackPressedCallback(true) {
                 override fun handleOnBackPressed() {
-                    if (handleArcadeBack() || closeCalculator()) return
+                    if (handleArcadeBack() || closeCalculator() || exitThemeSearch()) return
                     if (exitMoveMode() || clearActiveAlias() || dismissSearchEdit() || dismissContactSelection() || collapseSearch()) return
                     if (!isHomePage) closeDrawer()
                 }
@@ -674,6 +677,13 @@ class AppDrawerFragment : BaseFragment() {
             if (searchRename != null || thunderCommitted || rewritingSearchText) return@doAfterTextChanged
             var query = text.toString()
             if (query == previousSearchText) return@doAfterTextChanged
+            if (themesOnly) {
+                previousSearchText = query
+                themeResults.filter(query)
+                updateSearchStatus()
+                layoutManager.scrollToPositionWithOffset(0, 0)
+                return@doAfterTextChanged
+            }
             if (homeDestinations && supportsDestinations && activeAlias == null && text != null) {
                 inAppSearch.confirmed(query)?.let { (target, remaining) ->
                     rewritingSearchText = true
@@ -744,6 +754,10 @@ class AppDrawerFragment : BaseFragment() {
                 }
                 if (adapter.closeSearchActions() && !moveMode) return@setOnEditorActionListener true
                 val query = binding.search.text.toString()
+                if (themesOnly) {
+                    themeResults.firstResult?.let(::applySearchTheme)
+                    return@setOnEditorActionListener true
+                }
                 if (destinationsOnly) {
                     activeAlias?.takeIf { query.isNotBlank() }?.let { launchDestination(it, query) }
                     return@setOnEditorActionListener true
@@ -772,6 +786,7 @@ class AppDrawerFragment : BaseFragment() {
 
     private fun refreshDestinations() {
         updateSearchHint()
+        if (themesOnly) return
         val show = supportsDestinations && expanded && destinationsOnly
         val targets = if (show) {
             activeAlias?.let(::listOf) ?: inAppSearch.targets.filterNot { it.hidden }
@@ -957,6 +972,7 @@ class AppDrawerFragment : BaseFragment() {
 
     private fun updateSearchHint() {
         val hint = getString(when {
+            themesOnly -> R.string.bolt_search_themes_hint
             searchRename != null -> searchHints.rename
             !expanded -> searchHints.home
             flag == Constants.FLAG_HIDDEN_APPS -> R.string.hidden_apps
@@ -984,6 +1000,7 @@ class AppDrawerFragment : BaseFragment() {
     }
 
     private fun setThunderMode(enabled: Boolean, animate: Boolean = true) {
+        if (themesOnly) exitThemeSearch()
         if (thunderMode == enabled) return
         exitMoveMode()
         movedHighlight = null
@@ -1257,7 +1274,7 @@ class AppDrawerFragment : BaseFragment() {
     }
 
     private fun canOpenWebSearch(query: String): Boolean =
-        expanded && !thunderMode && flag == Constants.FLAG_LAUNCH_APP && searchRename == null &&
+        expanded && !themesOnly && !thunderMode && flag == Constants.FLAG_LAUNCH_APP && searchRename == null &&
             query.isNotBlank()
 
     private fun offersWebFallback(query: String): Boolean =
@@ -1282,6 +1299,13 @@ class AppDrawerFragment : BaseFragment() {
     }
 
     private fun updateSearchStatus() {
+        if (themesOnly) {
+            binding.searchStatus.isVisible = themeResults.itemCount == 0
+            binding.searchStatus.text = getString(R.string.bolt_no_themes_found)
+            binding.searchStatus.isClickable = false
+            binding.searchPanel.statusIsResult = false
+            return
+        }
         if (calculatorOpen) {
             binding.searchStatus.isVisible = false
             binding.searchPanel.statusIsResult = false
@@ -1443,6 +1467,7 @@ class AppDrawerFragment : BaseFragment() {
     }
 
     private fun updateResultHighlight(query: String) {
+        if (themesOnly) return
         val showHighlight = expanded && !thunderMode && !destinationsOnly &&
             flag == Constants.FLAG_LAUNCH_APP && query.isNotBlank()
         val contactsAvailable = showHighlight && hasContactsPermission()
@@ -1850,6 +1875,7 @@ class AppDrawerFragment : BaseFragment() {
     }
 
     fun collapseSearch(): Boolean {
+        if (themesOnly && exitThemeSearch()) return true
         if (handleArcadeBack()) return true
         if (_binding == null || !expanded || !isHomePage) return false
         if (closeCalculator()) return true
@@ -1876,6 +1902,10 @@ class AppDrawerFragment : BaseFragment() {
         restoreSearchKeyboard = false
         calculatorOpen = false
         calculatorHadKeyboard = false
+        if (themesOnly) {
+            themesOnly = false
+            binding.recyclerView.adapter = searchResults
+        }
         dismissSearchEdit()
         exitMoveMode()
         homeDestinations = false
@@ -2059,8 +2089,58 @@ class AppDrawerFragment : BaseFragment() {
     private fun selectHomeMenuResult(action: HomeMenuAction) {
         if (!canOpenWebSearch(currentResultsQuery()) || destinationsOnly ||
             (action.requiresDefaultTheme && !canCustomizeWallpaper())) return
+        if (action == HomeMenuAction.THEME) {
+            openThemeSearch()
+            return
+        }
         binding.search.hideKeyboard()
         openHomeMenuAction(action)
+    }
+
+    private fun openThemeSearch() {
+        exitMoveMode()
+        cancelAutoLaunch()
+        adapter.closeSearchActions()
+        contactsAdapter.clearSelection()
+        themeReturnQuery = currentResultsQuery()
+        themesOnly = true
+        binding.recyclerView.adapter = themeResults
+        layoutManager.reverseLayout = true
+        themeResults.filter("")
+        previousSearchText = ""
+        binding.search.text?.clear()
+        updateSearchHint()
+        updateDockButtons()
+        updateSearchStatus()
+        layoutManager.scrollToPositionWithOffset(0, 0)
+        binding.search.showKeyboard()
+    }
+
+    private fun exitThemeSearch(): Boolean {
+        if (!themesOnly) return false
+        themesOnly = false
+        binding.recyclerView.adapter = searchResults
+        val restore = themeReturnQuery
+        previousSearchText = ""
+        binding.search.setText(restore)
+        binding.search.setSelection(binding.search.length())
+        adapter.filterApps(restore)
+        filterContacts(restore)
+        refreshDestinations()
+        updateSearchStatus()
+        updateDockButtons()
+        binding.search.showKeyboard()
+        return true
+    }
+
+    private fun applySearchTheme(theme: Prefs.LauncherTheme) {
+        if (!themesOnly) return
+        if (prefs.launcherTheme == theme) {
+            exitThemeSearch()
+            return
+        }
+        prefs.launcherTheme = theme
+        requireActivity().recreate()
     }
 
     private fun canCustomizeWallpaper(): Boolean =
@@ -2670,6 +2750,7 @@ class AppDrawerFragment : BaseFragment() {
         contactResults = ConcatAdapter(contactsAdapter, contactsSection)
         settingsResults = HomeSettingsSearchAdapter(requireContext(), ::createHomeSettingsSearchRow, ::selectHomeMenuResult)
         settingsSection = SearchSectionAdapter(getString(R.string.bolt_settings_section))
+        themeResults = ThemeSearchAdapter(requireContext(), ::applySearchTheme)
         // Nonempty queries lay out bottom-first, so settings appear above both result groups.
         normalResults = ConcatAdapter(appResults, contactResults, settingsResults, settingsSection)
         calculatorQuery = null
