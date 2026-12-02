@@ -17,6 +17,13 @@ import app.olauncher.helper.getColorFromAttr
 import kotlin.math.roundToInt
 
 internal fun AppCompatImageButton.setThemeTileIcon(@DrawableRes icon: Int, compact: Boolean = false) {
+    if (Prefs(context).launcherTheme == Prefs.LauncherTheme.WINDOWS_95) {
+        imageTintList = null
+        setPadding(0, 0, 0, 0)
+        scaleType = android.widget.ImageView.ScaleType.CENTER_INSIDE
+        setImageDrawable(Windows95IconDrawable(context, icon, ((if (compact) 28f else 32f) * resources.displayMetrics.density).roundToInt()))
+        return
+    }
     if (Prefs(context).launcherTheme == Prefs.LauncherTheme.MATERIAL_EXPRESSIVE) {
         imageTintList = null
         setPadding(0, 0, 0, 0)
@@ -57,7 +64,7 @@ internal fun AppCompatImageButton.setThemeTileIcon(@DrawableRes icon: Int, compa
 }
 
 internal fun AppCompatImageButton.setAppActionTileIcon(@DrawableRes icon: Int) {
-    if (Prefs(context).launcherTheme == Prefs.LauncherTheme.OCARINA || Prefs(context).launcherTheme == Prefs.LauncherTheme.BLOCKBUSTER || Prefs(context).launcherTheme == Prefs.LauncherTheme.NEO_BRUTALISM || Prefs(context).launcherTheme == Prefs.LauncherTheme.MATERIAL_EXPRESSIVE) {
+    if (Prefs(context).launcherTheme == Prefs.LauncherTheme.WINDOWS_95 || Prefs(context).launcherTheme == Prefs.LauncherTheme.OCARINA || Prefs(context).launcherTheme == Prefs.LauncherTheme.BLOCKBUSTER || Prefs(context).launcherTheme == Prefs.LauncherTheme.NEO_BRUTALISM || Prefs(context).launcherTheme == Prefs.LauncherTheme.MATERIAL_EXPRESSIVE) {
         setThemeTileIcon(icon)
         return
     }
@@ -81,6 +88,7 @@ private fun Context.themeTileIcon(
     val prefs = Prefs(this)
     val density = resources.displayMetrics.density
     val size = (sizeDp * density).roundToInt()
+    if (prefs.launcherTheme == Prefs.LauncherTheme.WINDOWS_95) return Windows95IconDrawable(this, icon, size)
     if (prefs.launcherTheme == Prefs.LauncherTheme.MATERIAL_EXPRESSIVE) return MaterialExpressiveIconDrawable(this, icon, size)
     if (prefs.launcherTheme == Prefs.LauncherTheme.NEO_BRUTALISM) return NeoBrutalismIconDrawable(this, icon, size)
     if (prefs.launcherTheme == Prefs.LauncherTheme.BLOCKBUSTER) return BlockbusterIconDrawable(this, icon, size)

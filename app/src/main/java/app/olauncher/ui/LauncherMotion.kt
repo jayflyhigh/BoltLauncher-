@@ -105,6 +105,9 @@ internal object LauncherMotion {
                     play(slide(0f, -28f), 320L, DecelerateInterpolator(1.25f))
                     play(fade(0.15f), 320L, AccelerateInterpolator())
                 }
+                LauncherTheme.WINDOWS_95 -> {
+                    play(scale(1f, 0.2f, pivotY = 1f), 140L, LinearInterpolator())
+                }
                 LauncherTheme.WINDOWS_XP -> {
                     play(scale(1f, 0.45f, pivotY = 1f), 220L, DecelerateInterpolator())
                     play(slide(0f, 24f), 220L, DecelerateInterpolator())
