@@ -25,8 +25,7 @@ internal class WelcomeSoundtrack(context: Context) {
 
     fun start() {
         stop()
-        if (manager.getStreamVolume(AudioManager.STREAM_MUSIC) == 0 ||
-            manager.ringerMode != AudioManager.RINGER_MODE_NORMAL) return
+        if (manager.getStreamVolume(AudioManager.STREAM_MUSIC) == 0) return
         val token = generation
         Thread {
             val pcm = synthesize()
@@ -38,14 +37,12 @@ internal class WelcomeSoundtrack(context: Context) {
                             .setAudioAttributes(attributes)
                             .setOnAudioFocusChangeListener(focusListener, main)
                             .build()
-                        if (manager.requestAudioFocus(request) != AudioManager.AUDIOFOCUS_REQUEST_GRANTED) return@post
-                        focus = request
+                        if (manager.requestAudioFocus(request) == AudioManager.AUDIOFOCUS_REQUEST_GRANTED) focus = request
                     } else {
                         @Suppress("DEPRECATION")
                         val result = manager.requestAudioFocus(focusListener, AudioManager.STREAM_MUSIC,
                             AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK)
-                        if (result != AudioManager.AUDIOFOCUS_REQUEST_GRANTED) return@post
-                        legacyFocus = true
+                        legacyFocus = result == AudioManager.AUDIOFOCUS_REQUEST_GRANTED
                     }
                     val player = AudioTrack.Builder().setAudioAttributes(attributes)
                         .setAudioFormat(AudioFormat.Builder().setSampleRate(RATE)
@@ -55,10 +52,13 @@ internal class WelcomeSoundtrack(context: Context) {
                         .setTransferMode(AudioTrack.MODE_STATIC).build()
                     track = player
                     if (player.write(pcm, 0, pcm.size) > 0) {
-                        player.setVolume(0.62f)
+                        player.setVolume(0.95f)
                         player.play()
                     } else stop()
-                } catch (_: Exception) { stop() }
+                } catch (error: Exception) {
+                    android.util.Log.w("BoltWelcomeAudio", "Intro audio playback failed", error)
+                    stop()
+                }
             }
         }.start()
     }
@@ -123,7 +123,7 @@ internal class WelcomeSoundtrack(context: Context) {
                 for (f in doubleArrayOf(293.66, 369.99, 440.0, 587.33))
                     value += wave(f, resolve) * env * 0.035
             }
-            output[i] = (tanh(value * 1.6) * fade * 26000.0).toInt().toShort()
+            output[i] = (tanh(value * 3.0) * fade * 26000.0).toInt().toShort()
         }
         return output
     }
