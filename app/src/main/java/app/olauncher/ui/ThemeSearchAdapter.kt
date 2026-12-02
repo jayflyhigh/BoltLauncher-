@@ -2,6 +2,8 @@ package app.olauncher.ui
 
 import android.content.Context
 import android.content.res.ColorStateList
+import android.graphics.Color
+import androidx.core.graphics.ColorUtils
 import android.view.LayoutInflater
 import android.view.ViewGroup
 import androidx.recyclerview.widget.RecyclerView
@@ -42,15 +44,36 @@ internal class ThemeSearchAdapter(
         val theme = results[position]
         val row = holder.binding
         val current = theme == Prefs(context).launcherTheme
-        val color = context.getColorFromAttr(R.attr.boltResultTextColor)
+        val selected = position == 0
+        val wallpaper = WallpaperThemeColors.from(context)
+        val preferred = context.getColorFromAttr(R.attr.boltResultTextColor)
+        val backing = if (ColorUtils.calculateLuminance(preferred) > 0.5) Color.BLACK else Color.WHITE
+        val panel = wallpaper?.panel ?: context.getColorFromAttr(R.attr.boltPanelColor)
+        val panelEnd = wallpaper?.panelEnd ?: context.getColorFromAttr(R.attr.boltPanelEndColor)
+        val start = if (selected) wallpaper?.accent ?: context.getColorFromAttr(R.attr.boltSelectedRowColor)
+            else wallpaper?.row ?: context.getColorFromAttr(R.attr.boltRowColor)
+        val end = if (selected) wallpaper?.accent ?: context.getColorFromAttr(R.attr.boltSelectedRowEndColor)
+            else wallpaper?.row ?: context.getColorFromAttr(R.attr.boltRowBottomColor)
+        // Evaluate both ends of the actual row gradient against the active panel.
+        // The selected row can have the opposite brightness from ordinary rows.
+        val surfaces = listOf(panel, panelEnd.takeUnless { it == 0 } ?: panel).flatMap { surface ->
+            val opaquePanel = ColorUtils.compositeColors(surface, backing)
+            listOf(start, end.takeUnless { it == 0 } ?: start).map {
+                ColorUtils.compositeColors(it, opaquePanel)
+            }
+        }
+        val whiteContrast = surfaces.minOf { ColorUtils.calculateContrast(Color.WHITE, it) }
+        val blackContrast = surfaces.minOf { ColorUtils.calculateContrast(Color.BLACK, it) }
+        val color = if (whiteContrast >= blackContrast) Color.WHITE else Color.BLACK
         row.themeName.text = context.getString(theme.label)
         row.themeName.isChecked = current
         row.themeName.setTextColor(color)
         row.themeName.checkMarkTintList = ColorStateList.valueOf(color)
         row.themePreview.setImageDrawable(ThemePreviewDrawable(context, theme))
         row.themePreview.layoutParams.height = (92 * context.resources.displayMetrics.density).toInt()
-        row.root.setBackgroundResource(R.drawable.bolt_search_best_match)
-        row.root.isSelected = position == 0
+        if (wallpaper != null) row.root.background = wallpaper.rowBackground(context)
+        else row.root.setBackgroundResource(R.drawable.bolt_search_best_match)
+        row.root.isSelected = selected
         row.root.isClickable = true
         row.root.setOnClickListener { apply(theme) }
     }
