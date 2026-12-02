@@ -123,6 +123,10 @@ class Prefs(context: Context) {
 
     private val prefs: SharedPreferences = context.getSharedPreferences(PREFS_FILENAME, 0)
 
+    var welcomeIntroSeen: Boolean
+        get() = prefs.getBoolean("WELCOME_INTRO_SEEN", false)
+        set(value) { prefs.edit().putBoolean("WELCOME_INTRO_SEEN", value).commit() }
+
     var welcomeInProgress: Boolean
         get() = prefs.getBoolean("WELCOME_IN_PROGRESS", false)
         set(value) = prefs.edit { putBoolean("WELCOME_IN_PROGRESS", value) }

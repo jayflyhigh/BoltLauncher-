@@ -152,7 +152,7 @@ class MainActivity : AppCompatActivity() {
         isResumed = true
         viewModel.isPrivateSpaceToggling = false
         viewModel.getAppList()
-        welcome?.refreshPermissions()
+        welcome?.refreshAfterResume()
     }
 
     private fun registerShortcutCallback() {
@@ -202,6 +202,7 @@ class MainActivity : AppCompatActivity() {
 
     override fun onNewIntent(intent: Intent?) {
         super.onNewIntent(intent)
+        welcome?.refreshAfterResume()
         // An explicit launcher entry should show Home, even during the search return window.
         backToHomeScreen(preserveSearchForBack = false)
     }

@@ -47,6 +47,7 @@ internal class WelcomeIntro(
     private val soundtrack = WelcomeSoundtrack(activity)
     private var contactsStatus: TextView? = null
     private var powerStatus: TextView? = null
+    private var powerRow: View? = null
     private var defaultStatus: TextView? = null
     private var lastProgress = 0f
     private var audioWasClock = false
@@ -77,7 +78,7 @@ internal class WelcomeIntro(
             insets
         }
         ViewCompat.requestApplyInsets(overlay)
-        if (resumeSetup || !motion) { showSetup(); return }
+        if (resumeSetup || prefs.welcomeIntroSeen || !motion) { showSetup(); return }
         val storm = StormView(activity)
         overlay.addView(storm, FrameLayout.LayoutParams(-1,-1))
         val stack = LinearLayout(activity).apply {
@@ -180,6 +181,7 @@ internal class WelcomeIntro(
     }
     private fun showSetup() {
         if (ending) return
+        prefs.welcomeIntroSeen = true
         isSetup=true; selecting=false
         soundtrack.stop()
         introAnimation?.cancel(); introAnimation=null
@@ -199,6 +201,7 @@ internal class WelcomeIntro(
                     catch (_: android.content.ActivityNotFoundException) { }
                 }.show()
         }
+        powerRow = powerStatus?.parent as? View
         if (android.os.Build.VERSION.SDK_INT >= 33) {
             option(content,"Restricted Settings","If Power Menu access is blocked, open Bolt's App info") {
                 AlertDialog.Builder(activity)
@@ -263,8 +266,16 @@ internal class WelcomeIntro(
         defaultStatus?.setTextColor(if (isDefault) gold else muted)
         contactsStatus?.text=if(contactsGranted()) "✓  Allowed" else "Allow contact search"
         contactsStatus?.setTextColor(if(contactsGranted()) gold else muted)
-        powerStatus?.text=if(isAccessServiceEnabled(activity)) "✓  Enabled" else "Enable in Android accessibility settings"
-        powerStatus?.setTextColor(if(isAccessServiceEnabled(activity)) gold else muted)
+        val powerEnabled = isAccessServiceEnabled(activity) || activity.getSystemService(android.view.accessibility.AccessibilityManager::class.java)
+            .getEnabledAccessibilityServiceList(android.accessibilityservice.AccessibilityServiceInfo.FEEDBACK_ALL_MASK)
+            .any { it.resolveInfo.serviceInfo.packageName == activity.packageName &&
+                it.resolveInfo.serviceInfo.name == app.olauncher.helper.MyAccessibilityService::class.java.name }
+        powerStatus?.text=if(powerEnabled) "✓  Enabled" else "Enable in Android accessibility settings"
+        powerStatus?.setTextColor(if(powerEnabled) gold else muted)
+        (powerRow as? LinearLayout)?.let { row ->
+            (row.getChildAt(0) as? TextView)?.text = if (powerEnabled) "Power Menu  ✓" else "Power Menu"
+            row.background = surface(0xFF15171E.toInt(), 22, if (powerEnabled) gold else 0xFF30333D.toInt())
+        }
     }
     fun handleBack():Boolean {
         if(ending) return true
@@ -279,6 +290,11 @@ internal class WelcomeIntro(
         } else finish()
     }
     fun pauseAudio() { soundtrack.stop() }
+    fun refreshAfterResume() {
+        refreshPermissions()
+        overlay.postDelayed({ if (!ending && overlay.isAttachedToWindow) refreshPermissions() }, 350L)
+        overlay.postDelayed({ if (!ending && overlay.isAttachedToWindow) refreshPermissions() }, 1000L)
+    }
     fun dispose() {
         soundtrack.stop()
         ending=true
