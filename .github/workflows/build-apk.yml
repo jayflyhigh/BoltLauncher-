@@ -15,6 +15,8 @@ jobs:
           distribution: temurin
           java-version: '17'
       - uses: gradle/actions/setup-gradle@v4
+        with:
+          cache-read-only: false
       - name: Compile debug APK
         run: chmod +x gradlew && ./gradlew assembleDebug testDebugUnitTest --console=plain
       - name: Run Android lint
