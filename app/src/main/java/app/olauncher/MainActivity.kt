@@ -47,6 +47,7 @@ import kotlinx.coroutines.launch
 import java.util.Calendar
 
 class MainActivity : AppCompatActivity() {
+    private companion object { var bootPlayed = false }
 
     private lateinit var prefs: Prefs
     private lateinit var navController: NavController
@@ -120,7 +121,9 @@ class MainActivity : AppCompatActivity() {
                 prefs.welcomeRevealPending = true
                 recreate()
             }.also { it.start(savedInstanceState?.getBoolean("welcomeSetup") == true) }
-        } else if (prefs.welcomeRevealPending) {
+        } else if (prefs.welcomeRevealPending || (!bootPlayed && savedInstanceState == null)) {
+            bootPlayed = true
+            if (navController.currentDestination?.id != R.id.mainFragment) navController.popBackStack(R.id.mainFragment, false)
             revealAfterSetup = true
             // Cover the freshly recreated layout before its first draw, including while audio is prepared.
             revealCover = android.view.View(this).apply {
@@ -463,7 +466,7 @@ class MainActivity : AppCompatActivity() {
         revealDrawer = drawer
         val sound = app.olauncher.ui.WelcomeSoundtrack(this)
         revealSound = sound
-        sound.start(canPlay = { !isDestroyed && !isFinishing && isResumed && revealSound === sound }, homeReveal = true) {
+        sound.start(canPlay = { !isDestroyed && !isFinishing && isResumed && revealSound === sound }, homeReveal = true, theme = prefs.launcherTheme) {
             if (!isDestroyed && revealSound === sound) {
                 // All elements are already hidden. Remove the cover and start once, in the same UI frame.
                 drawer.revealWelcomeHome()

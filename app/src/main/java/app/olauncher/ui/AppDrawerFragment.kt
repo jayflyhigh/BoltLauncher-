@@ -1609,7 +1609,7 @@ class AppDrawerFragment : BaseFragment() {
         welcomeRevealPieces.forEach { view ->
             view.animate().cancel()
             view.alpha = 0f
-            view.translationY = 14f * resources.displayMetrics.density
+            ThemeStartup.prepare(view, prefs.launcherTheme)
         }
         return true
     }
@@ -1620,10 +1620,10 @@ class AppDrawerFragment : BaseFragment() {
         pieces.forEachIndexed { index, view ->
             // Reapply hidden state before removing the cover, in case a dock refresh ran while preparing audio.
             view.alpha = 0f
-            view.translationY = 14f * resources.displayMetrics.density
-            view.animate().alpha(1f).translationY(0f)
-                .setStartDelay(index * 480L).setDuration(850L)
-                .setInterpolator(android.view.animation.PathInterpolator(0.18f, 0.8f, 0.22f, 1f))
+            ThemeStartup.prepare(view, prefs.launcherTheme)
+            view.animate().alpha(1f).translationY(0f).translationX(0f).scaleX(1f).scaleY(1f).rotation(0f)
+                .setStartDelay(index * ThemeStartup.STAGGER_MS).setDuration(ThemeStartup.DURATION_MS)
+                .setInterpolator(ThemeStartup.curve(prefs.launcherTheme))
                 .withEndAction { if (index == pieces.lastIndex) finishWelcomeReveal() }.start()
         }
     }
@@ -1636,6 +1636,10 @@ class AppDrawerFragment : BaseFragment() {
             view.animate().withEndAction(null).cancel()
             view.alpha = 1f
             view.translationY = 0f
+            view.translationX = 0f
+            view.scaleX = 1f
+            view.scaleY = 1f
+            view.rotation = 0f
         }
     }
 
