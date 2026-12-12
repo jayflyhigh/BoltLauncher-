@@ -42,6 +42,8 @@ internal class KeychainArcadeView(
     private var elapsed = 0f
     private var remaining = 30f
     private var spawn = 0f
+    private var lastWarning = 31
+    private var newRecord = false
     private var scale = 1f
     private var ox = 0f
     private var oy = 0f
@@ -62,16 +64,16 @@ internal class KeychainArcadeView(
     override fun onDetachedFromWindow() { audio.close(); super.onDetachedFromWindow() }
     override fun onWindowVisibilityChanged(visibility:Int) {
         super.onWindowVisibilityChanged(visibility)
-        if(visibility!=VISIBLE) audio.stop()
+        if(visibility!=VISIBLE) audio.stop() else invalidate()
     }
     private fun beep(id: Int, ms: Int = 110) {
         if(sound) audio.effect(if(id==ToneGenerator.TONE_PROP_ACK) 4 else if(id==ToneGenerator.TONE_PROP_BEEP2) 5 else 0)
     }
     private fun start(two: Boolean) {
         players = if (two) listOf(Player(125f), Player(405f)) else listOf(Player(125f))
-        fish.clear(); remaining = 30f; spawn = 0f; elapsed = 0f; last = 0
+        fish.clear(); lastWarning=31; newRecord=false; remaining = 30f; spawn = 0f; elapsed = 0f; last = 0
         repeat(4) { lane -> repeat(3) { addFish(lane, true) } }
-        screen = Screen.PLAY; beep(ToneGenerator.TONE_PROP_ACK); invalidate()
+        screen = Screen.PLAY; if(sound) audio.effect(12); invalidate()
     }
     private fun addFish(lane: Int, initial: Boolean = false) {
         val roll = rng.nextInt(100)
@@ -90,6 +92,11 @@ internal class KeychainArcadeView(
         elapsed += dt
         if(screen != Screen.PLAY) return
         remaining -= dt
+        val seconds=ceil(remaining).toInt()
+        if(seconds != lastWarning) {
+            if(sound && seconds in 1..10) audio.effect(if(seconds<=3) 11 else 10)
+            lastWarning=seconds
+        }
         spawn += dt
         if(spawn >= .58f) { spawn = 0f; addFish(rng.nextInt(4)) }
         fish.forEach { it.x += it.speed*dt }
@@ -120,10 +127,10 @@ internal class KeychainArcadeView(
         }
         if(remaining <= 0f) {
             remaining=0f; releaseAll(); screen=Screen.RESULT
-            val best=players.maxOf { it.score }; high=max(high,best)
+            val best=players.maxOf { it.score }; newRecord=best>high; high=max(high,best)
             totalTickets += players.sumOf { tickets(it.score) }
             prefs.edit().putInt("high",high).putInt("tickets",totalTickets).apply()
-            beep(ToneGenerator.TONE_PROP_ACK, 300)
+            if(sound) audio.effect(if(newRecord) 14 else 13)
         }
     }
     private fun tickets(score: Int) = (score/15).coerceIn(0,50)
@@ -141,7 +148,7 @@ internal class KeychainArcadeView(
             else -> "JUNK!"
         }
         a.flash=1.4f
-        if(sound) audio.effect(when(f.kind){ Kind.FISH -> 1+f.lane; Kind.CHEST -> 7; Kind.CLOCK -> 6; Kind.BLOWFISH -> 5; else -> 8 })
+        if(sound) audio.effect(when(f.kind){ Kind.FISH -> 1+f.lane; Kind.CHEST -> 7; Kind.CLOCK -> 6; Kind.BLOWFISH -> 5; Kind.TIRE -> 8; Kind.BOOT -> 15; Kind.PLATE -> 16; Kind.CAN -> 17 })
     }
     private fun rect(cv:Canvas,x:Float,y:Float,w:Float,h:Float,color:Int,r:Float=0f) {
         p.shader=null; p.style=Paint.Style.FILL; p.color=color
@@ -495,7 +502,7 @@ internal class KeychainArcadeView(
                 panel(cv,35f,300f,530f,320f)
                 if(screen==Screen.PAUSE) text(cv,"PAUSED",300f,363f,40f) else arcadeRed(cv,"TIME’S UP!",300f,363f,46f)
                 players.forEachIndexed { i,a -> text(cv,"P${i+1}: ${a.score} POINTS  •  ${tickets(a.score)} TICKETS",300f,425f+i*42,23f) }
-                text(cv,"HIGH SCORE  $high",300f,550f,25f)
+                text(cv,if(screen==Screen.RESULT && newRecord)"NEW HIGH SCORE  $high" else "HIGH SCORE  $high",300f,550f,25f,c(0xffffdf68))
                 button(cv,if(screen==Screen.PAUSE)"RESUME" else "PLAY AGAIN",35f,810f,250f,85f)
                 button(cv,"MAIN MENU",315f,810f,250f,85f)
             }
@@ -519,7 +526,7 @@ internal class KeychainArcadeView(
                 }
             }
             MotionEvent.ACTION_UP, MotionEvent.ACTION_POINTER_UP -> {
-                players.filter { it.pointer==e.getPointerId(idx) }.forEach { it.held=false;it.pointer=-1;it.hoverRequested=false }
+                players.filter { it.pointer==e.getPointerId(idx) }.forEach { it.held=false;it.pointer=-1;it.hoverRequested=false; if(sound)audio.effect(9) }
                 if(e.actionMasked==MotionEvent.ACTION_UP) {
                     performClick()
                     when(screen) {
@@ -564,7 +571,7 @@ private class FishinAudio {
             else {if(loop)t.setLoopPoints(0,data.size,-1);t.play();t}
         } catch(_:RuntimeException){null}
     }
-    private val cueNotes=arrayOf(intArrayOf(76),intArrayOf(72,79),intArrayOf(72,76,81),intArrayOf(74,78,81),intArrayOf(72,76,79,84),intArrayOf(67,72,79,84),intArrayOf(84,81,84,88),intArrayOf(60,64,67,72,76,79,84,88),intArrayOf(48,43))
+    private val cueNotes=arrayOf(intArrayOf(76),intArrayOf(72,79),intArrayOf(72,76,81),intArrayOf(74,78,81),intArrayOf(72,76,79,84),intArrayOf(67,72,79,84),intArrayOf(84,81,84,88),intArrayOf(60,64,67,72,76,79,84,88),intArrayOf(48,43),intArrayOf(62,65),intArrayOf(68),intArrayOf(81,81),intArrayOf(60,67),intArrayOf(72,67,64,60),intArrayOf(60,64,67,72,79,84),intArrayOf(43,39),intArrayOf(83,76,55),intArrayOf(92,66,47))
     private val cueData by lazy {cueNotes.map { notes ->
         val samples=rate/12
         ShortArray(samples*notes.size){i->
@@ -582,7 +589,10 @@ private class FishinAudio {
             val env=min(1.0,t*70)*min(1.0,(.25-t)*18)
             val phase=2*PI*hz(notes[n])*t
             val bass=2*PI*hz(notes[n/4*4]-24)*t
-            ((sin(phase)*.65+sin(phase*3)*.10+sin(bass)*.30)*env*2000).toInt().toShort()
+            val harmony=2*PI*hz(notes[n/4*4]+if(n%2==0)7 else 4)*t
+            val kick=sin(2*PI*(65*t+25*(1-kotlin.math.exp(-t*30))))*kotlin.math.exp(-t*27)
+            val hat=sin(t*73119)*sin(t*17311)*kotlin.math.exp(-t*75)
+            ((sin(phase)*.50+sin(phase*3)*.10+sin(bass)*.28+sin(harmony)*.13)*env*2100+kick*550+hat*230).toInt().toShort()
         }
     }}
     fun effect(id:Int){
@@ -597,7 +607,7 @@ private class FishinAudio {
     fun music(next:Int){
         if(next==mode)return
         backing?.release();backing=null;mode=next
-        if(next>=0)backing=track(musicData[next],true)
+        if(next>=0)backing=track(musicData[next],next!=2)
     }
     fun stop(){music(-1);effects.forEach{it.release()};effects.clear()}
     fun close(){stop()}
