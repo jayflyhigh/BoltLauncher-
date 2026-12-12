@@ -229,11 +229,16 @@ internal class KeychainArcadeView(
         val col=fishColors[f.lane][species]
         val key="fish-${f.lane}-$species-$frame"
         val tail=if(frame in 2..5) arrayOf("....","K...","KM..","KMM.","KMMM","KMMM","KMM.","KM..","K...","....","....","....") else arrayOf("K...","KM..","KMM.","KMMM",".KMM","..KM",".KMM","KMMM","KMM.","KM..","K...","....")
-        val body=listOf(
-            ".......KKKK........",".....KKHHHHKK......","...KKHHHHMMMMKK....",
-            "..KHHMMMMMMMMMMKK..",".KMMMMMMMMMMMWWMK..","KMMMMMMMMMMMMWBMMK.",
-            "KMMMMMMMMMMMMWWMMMK","KMMMMMMMMMMMMMMMMMK",".KSSMMMMMMMMMMMKK..",
-            "..KKSSSSSSSSSKK....","....KKKKKKKK.......",".......KSK.........")
+        val body=when {
+            f.lane==3 && species==5 -> listOf(".........KK........","........KHHK.......",".......KHHHHK......","....KKKHHHMMMKK....","..KKHHMMMMMMMWWK...","KKMMMMMMMMMMMWBKKKK","KMMMMMMMMMMMMWWMMMM",".KKSSMMMMMMMMMMKK..","...KKKSSSSSSKKK....","......KKKKKK.......","...................","...................")
+            species==0 -> listOf(".......KKKK........",".....KKHHHHKK......","...KKHHHHMMMMKK....","..KHHMMMMMMMMMMKK..",".KMMMMMMMMMMMWWMK..","KMMMMMMMMMMMMWBMMK.","KMMMMMMMMMMMMWWMMMK","KMMMMMMMMMMMMMMMMMK",".KSSMMMMMMMMMMMKK..","..KKSSSSSSSSSKK....","....KKKKKKKK.......",".......KSK.........")
+            species==1 -> listOf(".......KK..........","......KHHK.........",".....KHHHMKK.......","...KKHMMMMMMKK.....","..KHHMMMMMMMWWK....",".KMMMMMMMMMMWBKK...","KMMMMMMMMMMMWWMMK..",".KMMMMMMMMMMMMKK...","..KSSMMMMMMKK......","....KSSSSSK........",".....KKSSK.........","......KKK..........")
+            species==2 -> listOf("...................","......KKKKK........","....KKHHHHHKK......","..KKHHMMMMMMMKK....",".KHHMMMMMMMMWWMK...","KMMMMMMMMMMMWBMMKK.","KMMMMMMMMMMMWWMMMMK",".KMMMMMMMMMMMMMMKK.","..KSSMMMMMMMMMKK...","....KKSSSSSSKK.....","......KKKKKK.......","...................")
+            species==3 -> listOf("......K.K.K........",".....KHKHKHK.......","....KHHHHHHKK......","..KKHHMMMMMMKK.....",".KMMMMMMMMMMWWMK...","KMMMMMMMMMMMWBMMK..","KMMMMMMMMMMMWWMMMK.",".KMMMMMMMMMMMMMMK..","..KSSMMMMMMMMMKK...","....KSKSKSKKK......",".....K.K.K.........","...................")
+            species==4 -> listOf("...................","...................",".......KKKKKK......","...KKKKHHHHHHKKK...","..KHHMMMMMMMMWWKK..","KKMMMMMMMMMMMWBMMKK","KMMMMMMMMMMMMWWMMMK",".KKSSMMMMMMMMMMKK..","...KKKSSSSSSKKK....","......KKKKKK.......","...................","...................")
+            species==5 -> listOf(".......KKKK........","....KKKHHHHKK......","..KKHHHHMMMMMKK....",".KHHMMMMMMMMMMMK...","KMMMMMMMMMMMMWWMK..","KMMMMMMMMMMMMWBMMKK","KMMMMMMMMMMMMWWMMMK",".KMMMMMMMMMMMMMMKK.","..KSSMMMMMMMMMKK...","...KKSSSSSSSKK.....",".....KSKKKKK.......","......KK...........")
+            else -> emptyList()
+        }
         val rows=body.mapIndexed { y,row ->
             tail[y]+row.mapIndexed { x,ch ->
                 if(ch=='M' && x in 4..12 && ((species==1||species==2||species==4)&& (x+y/3)%5==0)) 'A'
@@ -256,11 +261,24 @@ internal class KeychainArcadeView(
             Kind.CAN -> listOf("....SSSSSS.....","...SWWKWWSS....","...SRRRRRS.....","...SRWWRRS.....","....SRRRRS.....","...SRRWWRS.....","...SRRRRRS.....","...SWWWWWS.....","....SSSSS......")
             else -> listOf("K")
         }
-        return sprite("item-${kind.name}",rows,mapOf('K' to 0xff172843.toInt(),'R' to 0xffcf354c.toInt(),'H' to 0xffffc36d.toInt(),'W' to 0xfffff1dc.toInt(),'B' to 0xff8e4c30.toInt(),'G' to 0xffffc44b.toInt(),'S' to 0xff687c92.toInt()))
+        val animated=rows.mapIndexed { y,row -> row.mapIndexed { x,ch ->
+            when {
+                kind==Kind.CLOCK && y in 4..7 && x in 4..10 && ch=='K' -> 'W'
+                kind==Kind.CLOCK && ch=='W' && ((x==7 && y in 4..6)||(y==6+(frame%2) && x in 7..9)) -> 'K'
+                kind==Kind.CHEST && ch=='G' && (x+y+frame)%9==0 -> 'H'
+                kind==Kind.BLOWFISH && frame==7 && ch=='W' && y in 4..5 -> 'R'
+                kind==Kind.TIRE && ch=='S' && (x+y+frame)%4==0 -> 'K'
+                else -> ch
+            }
+        }.joinToString("") }
+        return sprite("item-${kind.name}-$frame",animated,mapOf('K' to 0xff172843.toInt(),'R' to 0xffcf354c.toInt(),'H' to 0xffffc36d.toInt(),'W' to 0xfffff1dc.toInt(),'B' to 0xff8e4c30.toInt(),'G' to 0xffffc44b.toInt(),'S' to 0xff687c92.toInt()))
     }
     private fun creature(cv:Canvas,f:Catch,x:Float=f.x, yy:Float=y(f)) {
-        val frame=((elapsed*10+f.phase*2).toInt()%8+8)%8
+        val attached=players.any { it.caught === f }
+        val frame=((elapsed*(if(attached)18 else 10)+f.phase*2).toInt()%8+8)%8
         cv.save();cv.translate(x,yy)
+        if(attached) cv.rotate(sin(elapsed*16f+f.phase)*7f)
+        else if(f.kind in listOf(Kind.TIRE,Kind.BOOT,Kind.CAN,Kind.PLATE))cv.rotate(sin(elapsed*2f+f.phase)*9f)
         if(f.speed<0)cv.scale(-1f,1f)
         if(f.kind==Kind.FISH) {
             val w=70f+f.lane*3f
