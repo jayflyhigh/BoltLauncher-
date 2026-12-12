@@ -2,7 +2,6 @@ package app.olauncher.ui.game
 
 import android.content.Context
 import android.graphics.*
-import android.media.AudioManager
 import android.media.ToneGenerator
 import android.os.SystemClock
 import android.view.MotionEvent
@@ -46,25 +45,27 @@ internal class KeychainArcadeView(
     private var scale = 1f
     private var ox = 0f
     private var oy = 0f
-    private var tone: ToneGenerator? = null
+    private val audio = FishinAudio()
     private val palette = intArrayOf(0xffff63bc.toInt(), 0xffffd33d.toInt(), 0xffff8443.toInt(), 0xff79e75d.toInt())
     private val points = intArrayOf(5,8,15,30)
     private fun c(hex: Long) = hex.toInt()
     init { isClickable = true; isFocusableInTouchMode = true; contentDescription = "Fishin’ Time arcade" }
     fun snapshot(): ThunderBlocks.State? = null
     fun snapshotFour(): BoltFour.State? = null
-    fun pauseGame() { if (screen == Screen.PLAY) { releaseAll(); screen = Screen.PAUSE; invalidate() } }
+    fun pauseGame() { if (screen == Screen.PLAY) { releaseAll(); screen = Screen.PAUSE; audio.stop(); invalidate() } }
     fun handleBack() { when(screen) {
         Screen.PLAY -> pauseGame()
         Screen.PAUSE -> { screen = Screen.PLAY; last = 0; invalidate() }
         Screen.RULES, Screen.RESULT -> { screen = Screen.TITLE; invalidate() }
         Screen.TITLE -> exit()
     } }
-    override fun onDetachedFromWindow() { tone?.release(); tone = null; super.onDetachedFromWindow() }
+    override fun onDetachedFromWindow() { audio.close(); super.onDetachedFromWindow() }
+    override fun onWindowVisibilityChanged(visibility:Int) {
+        super.onWindowVisibilityChanged(visibility)
+        if(visibility!=VISIBLE) audio.stop()
+    }
     private fun beep(id: Int, ms: Int = 110) {
-        if (!sound) return
-        try { if (tone == null) tone = ToneGenerator(AudioManager.STREAM_MUSIC, 65)
-            tone?.startTone(id, ms) } catch (_: RuntimeException) { }
+        if(sound) audio.effect(if(id==ToneGenerator.TONE_PROP_ACK) 4 else if(id==ToneGenerator.TONE_PROP_BEEP2) 5 else 0)
     }
     private fun start(two: Boolean) {
         players = if (two) listOf(Player(125f), Player(405f)) else listOf(Player(125f))
@@ -140,7 +141,7 @@ internal class KeychainArcadeView(
             else -> "JUNK!"
         }
         a.flash=1.4f
-        beep(if(f.kind==Kind.FISH) ToneGenerator.TONE_PROP_ACK else ToneGenerator.TONE_PROP_BEEP2,180)
+        if(sound) audio.effect(when(f.kind){ Kind.FISH -> 1+f.lane; Kind.CHEST -> 7; Kind.CLOCK -> 6; Kind.BLOWFISH -> 5; else -> 8 })
     }
     private fun rect(cv:Canvas,x:Float,y:Float,w:Float,h:Float,color:Int,r:Float=0f) {
         p.shader=null; p.style=Paint.Style.FILL; p.color=color
@@ -418,6 +419,7 @@ internal class KeychainArcadeView(
         val cv = pixelCanvas
         val now=SystemClock.uptimeMillis();val dt=if(last==0L) 0f else ((now-last)/1000f).coerceIn(0f,.05f);last=now
         step(dt)
+        audio.music(if(!sound || !isShown) -1 else when(screen){ Screen.TITLE -> 0; Screen.PLAY -> 1; Screen.RESULT -> 2; else -> -1 })
         output.drawColor(c(0xff082c5b))
         cv.drawColor(c(0xff082c5b))
         scale=min(width/600f,height/1000f);if(scale<=0f)return
@@ -504,7 +506,7 @@ internal class KeychainArcadeView(
                     performClick()
                     when(screen) {
                         Screen.TITLE -> when { y in 780f..865f -> start(x>=300f)
-                            y in 875f..953f -> if(x<300f)screen=Screen.RULES else {sound=!sound;prefs.edit().putBoolean("sound",sound).apply()}
+                            y in 875f..953f -> if(x<300f)screen=Screen.RULES else {sound=!sound;if(!sound)audio.stop();prefs.edit().putBoolean("sound",sound).apply()}
                             y>960f -> exit() }
                         Screen.RULES -> if(y>800f)screen=Screen.TITLE
                         Screen.PAUSE -> if(y in 800f..910f) {screen=if(x<300f)Screen.PLAY else Screen.TITLE;last=0}
@@ -521,3 +523,64 @@ internal class KeychainArcadeView(
 
 // Retained for the legacy ThunderGameView source, no longer exposed by the launcher.
 internal val ARCADE_LCD_COLOR = 0xFFB1B7A6.toInt()
+
+/** Original synthesized arcade cues and looping music, no platform notification tones. */
+private class FishinAudio {
+    private val rate=22050
+    private val effects=ArrayList<android.media.AudioTrack>()
+    private var backing:android.media.AudioTrack?=null
+    private var mode=-1
+    private val tunes=arrayOf(
+        intArrayOf(60,64,67,69,67,64,62,65,69,72,69,65,67,71,74,71),
+        intArrayOf(72,76,79,76,74,77,81,77,71,74,77,74,69,72,76,72),
+        intArrayOf(72,69,67,64,65,67,60,60)
+    )
+    private fun hz(n:Int)=440.0*2.0.pow((n-69)/12.0)
+    private fun track(data:ShortArray,loop:Boolean):android.media.AudioTrack? {
+        return try {
+            val t=android.media.AudioTrack.Builder()
+                .setAudioAttributes(android.media.AudioAttributes.Builder().setUsage(android.media.AudioAttributes.USAGE_GAME).setContentType(android.media.AudioAttributes.CONTENT_TYPE_MUSIC).build())
+                .setAudioFormat(android.media.AudioFormat.Builder().setSampleRate(rate).setChannelMask(android.media.AudioFormat.CHANNEL_OUT_MONO).setEncoding(android.media.AudioFormat.ENCODING_PCM_16BIT).build())
+                .setBufferSizeInBytes(data.size*2).setTransferMode(android.media.AudioTrack.MODE_STATIC).build()
+            if(t.write(data,0,data.size)!=data.size){t.release();null}
+            else {if(loop)t.setLoopPoints(0,data.size,-1);t.play();t}
+        } catch(_:RuntimeException){null}
+    }
+    private val cueNotes=arrayOf(intArrayOf(76),intArrayOf(72,79),intArrayOf(72,76,81),intArrayOf(74,78,81),intArrayOf(72,76,79,84),intArrayOf(67,72,79,84),intArrayOf(84,81,84,88),intArrayOf(60,64,67,72,76,79,84,88),intArrayOf(48,43))
+    private val cueData by lazy {cueNotes.map { notes ->
+        val samples=rate/12
+        ShortArray(samples*notes.size){i->
+            val t=(i%samples).toDouble()/rate
+            val envelope=(1.0-i%samples.toDouble()/samples).pow(1.8)
+            val phase=2*PI*hz(notes[i/samples])*t
+            ((sin(phase)*.65+sin(phase*2)*.22+sin(phase*3)*.13)*envelope*7500).toInt().toShort()
+        }
+    }}
+    private val musicData by lazy {tunes.map { notes ->
+        val beat=rate/4
+        ShortArray(beat*notes.size*2){i->
+            val n=(i/beat)%notes.size
+            val t=(i%beat).toDouble()/rate
+            val env=min(1.0,t*70)*min(1.0,(.25-t)*18)
+            val phase=2*PI*hz(notes[n])*t
+            val bass=2*PI*hz(notes[n/4*4]-24)*t
+            ((sin(phase)*.65+sin(phase*3)*.10+sin(bass)*.30)*env*2000).toInt().toShort()
+        }
+    }}
+    fun effect(id:Int){
+        val iterator=effects.iterator()
+        while(iterator.hasNext()){
+            val t=iterator.next()
+            if(t.playbackHeadPosition>=t.bufferSizeInFrames){t.release();iterator.remove()}
+        }
+        if(effects.size>=6){effects.removeAt(0).release()}
+        track(cueData[id.coerceIn(cueData.indices)],false)?.let{effects.add(it)}
+    }
+    fun music(next:Int){
+        if(next==mode)return
+        backing?.release();backing=null;mode=next
+        if(next>=0)backing=track(musicData[next],true)
+    }
+    fun stop(){music(-1);effects.forEach{it.release()};effects.clear()}
+    fun close(){stop()}
+}
