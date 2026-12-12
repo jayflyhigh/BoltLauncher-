@@ -154,9 +154,41 @@ internal class KeychainArcadeView(
         p.typeface=Typeface.create("sans-serif-black",Typeface.BOLD);p.textAlign=Paint.Align.CENTER
         p.setShadowLayer(2f,1f,2f,c(0xff073052)); cv.drawText(s,x,y,p);p.clearShadowLayer()
     }
+    private fun gradient(cv:Canvas,x:Float,y:Float,w:Float,h:Float,colors:IntArray,r:Float=0f) {
+        p.style=Paint.Style.FILL;p.shader=LinearGradient(x,y,x,y+h,colors,null,Shader.TileMode.CLAMP)
+        cv.drawRoundRect(x,y,x+w,y+h,r,r,p);p.shader=null
+    }
+    private fun outline(cv:Canvas,shape:Path,color:Int,edge:Int=c(0xff12334c),width:Float=2.5f) {
+        p.shader=null;p.style=Paint.Style.FILL;p.color=color;cv.drawPath(shape,p)
+        p.style=Paint.Style.STROKE;p.strokeJoin=Paint.Join.ROUND;p.strokeWidth=width;p.color=edge
+        cv.drawPath(shape,p);p.style=Paint.Style.FILL
+    }
+    private fun glossyOval(cv:Canvas,x:Float,y:Float,w:Float,h:Float,bright:Int,dark:Int) {
+        p.style=Paint.Style.FILL;p.shader=LinearGradient(x,y,x,y+h,bright,dark,Shader.TileMode.CLAMP)
+        cv.drawOval(x,y,x+w,y+h,p);p.shader=null
+        p.style=Paint.Style.STROKE;p.strokeWidth=2.5f;p.color=c(0xff173d55)
+        cv.drawOval(x,y,x+w,y+h,p);p.style=Paint.Style.FILL
+    }
+    private fun marquee(cv:Canvas,s:String,x:Float,y:Float,size:Float) {
+        p.shader=null;p.typeface=Typeface.create("sans-serif-black",Typeface.BOLD_ITALIC)
+        p.textAlign=Paint.Align.CENTER;p.textSize=size;p.strokeJoin=Paint.Join.ROUND
+        p.style=Paint.Style.STROKE;p.strokeWidth=10f;p.color=c(0xff083762);cv.drawText(s,x,y+3f,p)
+        p.strokeWidth=5f;p.color=Color.WHITE;cv.drawText(s,x,y,p)
+        p.style=Paint.Style.FILL;p.shader=LinearGradient(x,y-size,x,y,c(0xfffff78a),c(0xffffa400),Shader.TileMode.CLAMP)
+        cv.drawText(s,x,y,p);p.shader=null
+    }
+    private fun panel(cv:Canvas,x:Float,y:Float,w:Float,h:Float) {
+        rect(cv,x+3,y+7,w,h,c(0x8803234e),26f)
+        gradient(cv,x,y,w,h,intArrayOf(c(0xfff9e573),c(0xffd68b13)),26f)
+        rect(cv,x+5,y+5,w-10,h-10,c(0xff082f69),22f)
+        gradient(cv,x+10,y+10,w-20,h-20,intArrayOf(c(0xff167cba),c(0xff06346b)),18f)
+        rect(cv,x+18,y+17,w-36,5f,c(0x66ffffff),3f)
+    }
     private fun button(cv:Canvas,s:String,x:Float,y:Float,w:Float,h:Float) {
-        rect(cv,x,y+5,w,h,c(0xff8b6504),20f);rect(cv,x,y,w,h,c(0xffffca28),20f)
-        rect(cv,x+5,y+5,w-10,h/3,c(0xffffe991),14f)
+        rect(cv,x,y+7,w,h,c(0xff53380c),25f)
+        rect(cv,x-2,y-2,w+4,h+4,c(0xfff9f7d7),25f)
+        gradient(cv,x,y,w,h,intArrayOf(c(0xfffff68c),c(0xffffcf21),c(0xffe98a06)),23f)
+        gradient(cv,x+6,y+5,w-12,h/3,intArrayOf(c(0xaaffffff),c(0x00ffffff)),18f)
         text(cv,s,x+w/2,y+h/2+9,25f,c(0xff08315b))
     }
     private fun creature(cv:Canvas,f:Catch,x:Float=f.x, yy:Float=y(f)) {
@@ -164,24 +196,82 @@ internal class KeychainArcadeView(
         if(f.speed<0) cv.scale(-1f,1f)
         val ink=c(0xff15374c)
         when(f.kind) {
-            Kind.FISH, Kind.BLOWFISH -> {
-                val col=if(f.kind==Kind.BLOWFISH)c(0xffe7bf68) else palette[f.lane]
-                val tail=Path().apply { moveTo(-18f,0f);lineTo(-39f,-14f+sin(elapsed*13+f.phase)*5);lineTo(-39f,14f);close() }
-                p.color=ink;cv.drawPath(tail,p);cv.save();cv.scale(.88f,.85f);p.color=col;cv.drawPath(tail,p);cv.restore()
-                val h=if(f.kind==Kind.BLOWFISH) 45f else 25f+f.lane*3f
-                oval(cv,-25f,-h/2,53f,h,ink);oval(cv,-23f,-h/2+2,49f,h-4,col)
-                oval(cv,-12f,-h/2+4,22f,7f,c(0x88ffffff))
-                if(f.variant==1) { line(cv,-10f,-h/2+3,-10f,h/2-3,Color.WHITE,5f);line(cv,3f,-h/2+3,3f,h/2-3,Color.WHITE,5f) }
-                if(f.variant==2 || f.kind==Kind.BLOWFISH) repeat(5) { i -> oval(cv,-16f+i*7,-6f+(i%2)*10,4f,4f,ink) }
-                oval(cv,12f,-11f,13f,15f,Color.WHITE);oval(cv,19f,-7f,5f,7f,ink)
-                line(cv,20f,8f,26f,6f,ink,2f)
+            Kind.FISH -> {
+                val col=palette[f.lane]
+                val h=29f+f.lane*5f
+                val w=if(f.variant==1) 66f else if(f.variant==2) 49f else 57f
+                val tailSwing=sin(elapsed*12f+f.phase)*7f
+                val tail=Path().apply { moveTo(-w*.32f,0f); cubicTo(-w*.55f,-8f,-w*.72f,-h*.63f+tailSwing,-w*.81f,-h*.48f+tailSwing)
+                    quadTo(-w*.66f,0f,-w*.81f,h*.48f+tailSwing);quadTo(-w*.56f,h*.44f,-w*.32f,0f);close() }
+                outline(cv,tail,col)
+                val dorsal=Path().apply { moveTo(-w*.24f,-h*.38f);quadTo(-8f,-h*.95f,12f,-h*.49f);lineTo(18f,-h*.23f);close() }
+                outline(cv,dorsal,col)
+                val belly=Path().apply { moveTo(-12f,h*.29f);quadTo(2f,h*.88f,18f,h*.28f);close() }
+                outline(cv,belly,col)
+                glossyOval(cv,-w/2,-h/2,w,h,androidx.core.graphics.ColorUtils.blendARGB(col,Color.WHITE,.42f),androidx.core.graphics.ColorUtils.blendARGB(col,ink,.25f))
+                cv.save()
+                val bodyClip=Path().apply { addOval(-w/2+2,-h/2+2,w/2-2,h/2-2,Path.Direction.CW) }
+                cv.clipPath(bodyClip)
+                if(f.variant==1) repeat(3) { i ->
+                    val xx=-w*.28f+i*11f
+                    val stripe=Path().apply {moveTo(xx,-h/2);quadTo(xx+12f,0f,xx-2f,h/2);lineTo(xx+5f,h/2);quadTo(xx+19f,0f,xx+7f,-h/2);close()}
+                    p.color=c(0xaafff0ad);cv.drawPath(stripe,p)
+                } else if(f.variant==2) repeat(6) { i -> oval(cv,-w*.32f+(i%3)*10f,-h*.23f+(i/3)*12f,5f,5f,c(0x99533c82)) }
+                oval(cv,-w*.32f,-h*.38f,w*.45f,h*.18f,c(0x88ffffff))
+                oval(cv,-w*.3f,h*.14f,w*.6f,h*.28f,c(0x44fff2b7))
+                cv.restore()
+                val fin=Path().apply {moveTo(-3f,0f);quadTo(-17f,-8f,-19f,9f);quadTo(-7f,14f,3f,3f);close()}
+                outline(cv,fin,androidx.core.graphics.ColorUtils.blendARGB(col,Color.WHITE,.25f),ink,1.5f)
+                oval(cv,w*.17f,-h*.36f,15f,18f,ink);oval(cv,w*.17f+1,-h*.36f+1,13f,16f,Color.WHITE)
+                oval(cv,w*.17f+7,-h*.36f+5,6f,9f,ink);oval(cv,w*.17f+9,-h*.36f+6,2f,3f,Color.WHITE)
+                p.color=ink;p.style=Paint.Style.STROKE;p.strokeWidth=2f
+                cv.drawArc(w*.19f,0f,w*.48f,h*.32f,8f,125f,false,p);p.style=Paint.Style.FILL
             }
-            Kind.CHEST -> { rect(cv,-24f,-14f,48f,32f,c(0xff8b4b18),5f);rect(cv,-24f,-14f,48f,13f,c(0xffffbf31),5f);rect(cv,-5f,-4f,10f,13f,c(0xffffeb7a),2f) }
-            Kind.CLOCK -> { oval(cv,-22f,-22f,44f,44f,c(0xffffdf63));oval(cv,-17f,-17f,34f,34f,Color.WHITE);line(cv,0f,0f,0f,-12f,ink);line(cv,0f,0f,10f,5f,ink) }
-            Kind.TIRE -> { oval(cv,-22f,-22f,44f,44f,c(0xff26323b));oval(cv,-11f,-11f,22f,22f,c(0xff167caa)) }
-            Kind.BOOT -> { rect(cv,-17f,-25f,22f,40f,c(0xff795433),5f);rect(cv,-17f,2f,45f,18f,c(0xff795433),5f) }
+            Kind.BLOWFISH -> {
+                val radius=25f+sin(elapsed*4f+f.phase)*2f
+                repeat(12) { i ->
+                    val angle=i*PI.toFloat()/6f
+                    val spike=Path().apply {moveTo(cos(angle-.13f)*radius*.8f,sin(angle-.13f)*radius*.8f)
+                        lineTo(cos(angle)*radius*1.35f,sin(angle)*radius*1.35f)
+                        lineTo(cos(angle+.13f)*radius*.8f,sin(angle+.13f)*radius*.8f);close()}
+                    outline(cv,spike,c(0xffffca48),ink,1.7f)
+                }
+                glossyOval(cv,-radius,-radius,radius*2,radius*2,c(0xffffe887),c(0xffdd8d29))
+                oval(cv,-radius*.7f,0f,radius*1.4f,radius*.85f,c(0xffffeec3))
+                repeat(6) { i -> oval(cv,-17f+(i%3)*11f,-17f+(i/3)*8f,4f,4f,c(0xffae7329)) }
+                oval(cv,5f,-13f,17f,20f,ink);oval(cv,6f,-12f,15f,18f,Color.WHITE)
+                oval(cv,14f,-7f,6f,9f,ink);oval(cv,16f,-6f,2f,3f,Color.WHITE)
+                oval(cv,18f,6f,10f,7f,c(0xffa85929))
+            }
+            Kind.CHEST -> {
+                rect(cv,-30f,-18f,60f,39f,ink,8f)
+                gradient(cv,-27f,-4f,54f,22f,intArrayOf(c(0xffc17c32),c(0xff613318)),4f)
+                gradient(cv,-27f,-16f,54f,15f,intArrayOf(c(0xffffd564),c(0xff8a4c19)),8f)
+                for(i in listOf(-20f,16f)) gradient(cv,i,-15f,6f,32f,intArrayOf(c(0xfffff5ac),c(0xffb97710)),2f)
+                rect(cv,-7f,-5f,14f,13f,c(0xffffd457),3f);oval(cv,-2f,-2f,4f,6f,ink)
+                val sparkle=Path().apply {moveTo(20f,-30f);lineTo(23f,-22f);lineTo(31f,-19f);lineTo(23f,-16f);lineTo(20f,-8f);lineTo(17f,-16f);lineTo(9f,-19f);lineTo(17f,-22f);close()}
+                cv.save();cv.scale(.9f+.1f*sin(elapsed*5),.9f+.1f*sin(elapsed*5));outline(cv,sparkle,c(0xfffffbc7),c(0xffffd445),1f);cv.restore()
+            }
+            Kind.CLOCK -> {
+                glossyOval(cv,-23f,-23f,46f,46f,c(0xfffff0a0),c(0xffd68e12))
+                oval(cv,-17f,-17f,34f,34f,c(0xfffffff0))
+                repeat(12) { i -> val a=i*PI.toFloat()/6;line(cv,cos(a)*12,sin(a)*12,cos(a)*15,sin(a)*15,ink,1.5f) }
+                line(cv,0f,0f,0f,-12f,ink);line(cv,0f,0f,10f,5f,ink);oval(cv,-2f,-2f,4f,4f,ink)
+                rect(cv,-8f,-29f,16f,7f,c(0xffe0a22c),3f)
+            }
+            Kind.TIRE -> {
+                p.shader=null;p.style=Paint.Style.STROKE;p.strokeWidth=12f;p.color=c(0xff26323b);cv.drawOval(-18f,-20f,18f,20f,p)
+                p.strokeWidth=2f;p.color=c(0xff667989);cv.drawOval(-23f,-25f,23f,25f,p)
+                repeat(9) { i -> val a=i*2f*PI.toFloat()/9f;line(cv,cos(a)*17,sin(a)*19,cos(a)*23,sin(a)*25,c(0xff77808b),2f) };p.style=Paint.Style.FILL
+            }
+            Kind.BOOT -> {
+                val boot=Path().apply {moveTo(-18f,-24f);lineTo(5f,-24f);lineTo(3f,3f);quadTo(29f,0f,30f,15f);quadTo(24f,23f,-19f,19f);close()}
+                outline(cv,boot,c(0xffa76d36));line(cv,-16f,16f,25f,16f,ink,4f)
+                line(cv,-17f,-18f,4f,-18f,c(0xffe0aa63),3f)
+                repeat(3) { i -> line(cv,-4f,-12f+i*5f,4f,-12f+i*5f,c(0xfff1c18a),2f) }
+            }
             Kind.PLATE -> { rect(cv,-28f,-13f,56f,26f,c(0xffdedbc6),3f);text(cv,"JUNK",0f,5f,12f,ink) }
-            Kind.CAN -> { rect(cv,-12f,-19f,24f,38f,c(0xffc2d0d4),5f);rect(cv,-12f,-7f,24f,14f,c(0xffc4473b)) }
+            Kind.CAN -> { cv.rotate(-18f);rect(cv,-14f,-20f,28f,40f,ink,5f);gradient(cv,-12f,-18f,24f,36f,intArrayOf(c(0xfff5fbff),c(0xff8b9ca7)),4f);rect(cv,-12f,-10f,24f,22f,c(0xffcd4534),3f);oval(cv,-12f,-21f,24f,8f,c(0xffdce6ec));oval(cv,-4f,-19f,8f,3f,ink);line(cv,-8f,-7f,-8f,9f,c(0x99ffffff),3f) }
         }
         cv.restore()
     }
@@ -191,13 +281,34 @@ internal class KeychainArcadeView(
         p.shader=null
         oval(cv,470f,34f,74f,74f,c(0xffffe66c))
         for(i in 0..2) { val x=35f+i*190;oval(cv,x,105f,92f,27f,Color.WHITE);oval(cv,x+23,88f,55f,42f,Color.WHITE) }
-        p.shader=LinearGradient(0f,210f,0f,750f,intArrayOf(c(0xff13c8ed),c(0xff086fae),c(0xff073e81)),null,Shader.TileMode.CLAMP)
+        p.shader=LinearGradient(0f,210f,0f,750f,intArrayOf(c(0xff69e9ee),c(0xff17a9dc),c(0xff0866b0),c(0xff103b77)),null,Shader.TileMode.CLAMP)
         cv.drawRect(0f,210f,600f,760f,p);p.shader=null
-        for(i in 0..12) { val x=(i*83f)%600;val yy=235f+((i*47f-elapsed*13)%460+460)%460
-            oval(cv,x,yy,8f+(i%3)*4,8f+(i%3)*4,c(0x55b9f6ff)) }
-        for(i in 0..10) { val x=i*61f;oval(cv,x-30,695f+(i%3)*9,100f,75f,c(0xff145b68))
-            for(j in 0..2) line(cv,x,740f,x+(j-1)*15+sin(elapsed*2+i)*8,675f-j*12,c(0xff359b62),7f) }
-        rect(cv,0f,745f,600f,19f,c(0xffc2a66c))
+        cv.save();cv.clipRect(0f,210f,600f,750f)
+        repeat(6) { i ->
+            val x=i*120f-40f+sin(elapsed*.6f+i)*20f
+            val ray=Path().apply {moveTo(x,210f);lineTo(x+30f,210f);lineTo(x+150f,750f);lineTo(x+50f,750f);close()}
+            p.shader=LinearGradient(0f,210f,0f,750f,c(0x44fffbd1),c(0x00ffffff),Shader.TileMode.CLAMP);cv.drawPath(ray,p);p.shader=null
+        }
+        repeat(2) { j ->
+            val wave=Path().apply { moveTo(0f,210f+j*6f);repeat(12){i->val x=i*50f;quadTo(x+25f,201f+j*6f+sin(elapsed*2+i)*5f,x+50f,210f+j*6f)} }
+            p.style=Paint.Style.STROKE;p.strokeWidth=3f;p.color=c(0x99e5ffff);cv.drawPath(wave,p);p.style=Paint.Style.FILL
+        }
+        repeat(28) { i ->
+            val x=(i*83f+sin(elapsed+i)*10)%600;val yy=235f+((i*47f-elapsed*(13+i%4*4))%480+480)%480
+            val d=7f+(i%4)*4
+            oval(cv,x,yy,d,d,c(0x22b9f6ff));p.style=Paint.Style.STROKE;p.strokeWidth=1.4f;p.color=c(0x88b9f6ff);cv.drawOval(x,yy,x+d,yy+d,p);p.style=Paint.Style.FILL
+            oval(cv,x+d*.19f,yy+d*.16f,d*.22f,d*.2f,c(0xbbeeffff))
+        }
+        val sand=Path().apply {moveTo(0f,721f);cubicTo(140f,680f,180f,750f,320f,716f);quadTo(460f,690f,600f,727f);lineTo(600f,765f);lineTo(0f,765f);close()}
+        p.shader=LinearGradient(0f,700f,0f,765f,c(0xffe9cf8c),c(0xffa68045),Shader.TileMode.CLAMP);cv.drawPath(sand,p);p.shader=null
+        repeat(16) { i ->
+            val x=(i*91f)%600;val h=25f+(i%4)*12f;val sway=sin(elapsed*1.9f+i)*12f
+            val weed=Path().apply {moveTo(x,741f);cubicTo(x-16f,720f,x+18f+sway,741f-h*.7f,x+sway,741f-h);cubicTo(x+28f+sway,741f-h*.6f,x-2f,728f,x+6f,741f);close()}
+            outline(cv,weed,if(i%2==0)c(0xff4ebc63) else c(0xff248b72),c(0xff176d67),1.5f)
+        }
+        repeat(8) { i -> val x=(i*109f)%600;val yy=734f+(i%3)*5f;glossyOval(cv,x-18,yy,36f,15f,c(0xffabb7ae),c(0xff526f74)) }
+        repeat(36) { i -> oval(cv,(i*73f)%600,746f+(i%3)*3f,3f,2f,c(0xff927344)) }
+        cv.restore()
         for(i in 0..3) text(cv,points[i].toString(),24f,306f+i*110,20f,palette[i])
     }
     override fun onDraw(cv: Canvas) {
@@ -209,11 +320,14 @@ internal class KeychainArcadeView(
         ox=(width-600*scale)/2;oy=(height-1000*scale)/2
         cv.save();cv.translate(ox,oy);cv.scale(scale,scale);cv.clipRect(0f,0f,600f,1000f)
         sea(cv)
-        rect(cv,0f,0f,600f,65f,c(0xff073c76))
-        text(cv,"FISHIN’ TIME",300f,46f,38f,c(0xffffd33d))
+        gradient(cv,0f,0f,600f,65f,intArrayOf(c(0xff1988c7),c(0xff073c76)),0f)
+        rect(cv,0f,60f,600f,5f,c(0xffffc83b))
+        marquee(cv,"FISHIN’ TIME",300f,47f,41f)
         if(screen==Screen.PLAY || screen==Screen.PAUSE || screen==Screen.RESULT) {
-            text(cv,"TIME ${ceil(remaining).toInt()}",300f,102f,30f,c(0xff153b61))
+            gradient(cv,218f,72f,164f,39f,intArrayOf(c(0xff176fa8),c(0xff093e75)),15f)
+            text(cv,"TIME ${ceil(remaining).toInt()}",300f,101f,27f,c(0xffffe35b))
             players.forEachIndexed { i,a ->
+                rect(cv,a.x-77,117f,154f,55f,c(0xfff6f1ce),12f)
                 text(cv,"P${i+1}  ${a.score}",a.x,140f,27f,c(0xff153b61))
                 text(cv,if(a.double)"2X POINTS" else "${tickets(a.score)} TICKETS",a.x,169f,18f,c(0xff153b61))
                 rect(cv,a.x-46,187f,92f,25f,c(0xffa35a24),10f)
@@ -228,11 +342,13 @@ internal class KeychainArcadeView(
         } else {
             repeat(12) { i -> creature(cv,Catch(Kind.FISH,i%4,((i*113f+elapsed*(35+i%3*12))%680)-40,1f,i%3,i.toFloat())) }
         }
-        rect(cv,0f,764f,600f,236f,c(0xff084786))
+        gradient(cv,0f,764f,600f,236f,intArrayOf(c(0xff167bbb),c(0xff073566)),0f)
+        rect(cv,0f,764f,600f,5f,c(0xffffd045))
+        rect(cv,12f,775f,576f,195f,c(0x22102153),26f)
         when(screen) {
             Screen.TITLE -> {
-                rect(cv,45f,290f,510f,325f,c(0xee073b76),25f)
-                text(cv,"CATCH FISH!",300f,350f,42f,c(0xffffdc43));text(cv,"WIN TICKETS!",300f,397f,35f)
+                panel(cv,45f,290f,510f,325f)
+                marquee(cv,"CATCH FISH!",300f,350f,45f);marquee(cv,"WIN TICKETS!",300f,397f,36f)
                 text(cv,"HIGH SCORE  $high",300f,460f,27f)
                 text(cv,"FREE PLAY  •  $totalTickets TICKETS",300f,505f,22f)
                 button(cv,"1 PLAYER",35f,784f,250f,76f);button(cv,"2 PLAYERS",315f,784f,250f,76f)
@@ -240,7 +356,7 @@ internal class KeychainArcadeView(
                 text(cv,"BACK TO LAUNCHER",300f,985f,17f)
             }
             Screen.RULES -> {
-                rect(cv,30f,265f,540f,430f,c(0xf2073b76),20f)
+                panel(cv,30f,265f,540f,430f)
                 text(cv,"INSTRUCTIONS",300f,315f,35f,c(0xffffdc43))
                 listOf("Hold FISH to lower the hook.","Release to reel it back.","Catch deeper fish for more points.","5  /  8  /  15  /  30 points","Blowfish: double points","Chest: 200 point jackpot","Clock: 30 extra seconds","Avoid junk!").forEachIndexed { i,s -> text(cv,s,300f,360f+i*40f,22f) }
                 button(cv,"BACK",150f,840f,300f,80f)
@@ -252,7 +368,7 @@ internal class KeychainArcadeView(
                 text(cv,"BACK TO PAUSE",300f,982f,17f)
             }
             Screen.PAUSE, Screen.RESULT -> {
-                rect(cv,35f,300f,530f,320f,c(0xf2073b76),24f)
+                panel(cv,35f,300f,530f,320f)
                 text(cv,if(screen==Screen.PAUSE)"PAUSED" else "TIME’S UP!",300f,363f,40f,c(0xffffdc43))
                 players.forEachIndexed { i,a -> text(cv,"P${i+1}: ${a.score} POINTS  •  ${tickets(a.score)} TICKETS",300f,425f+i*42,23f) }
                 text(cv,"HIGH SCORE  $high",300f,550f,25f)
