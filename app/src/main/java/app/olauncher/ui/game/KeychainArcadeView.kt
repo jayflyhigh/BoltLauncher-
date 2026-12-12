@@ -182,22 +182,31 @@ internal class KeychainArcadeView(
         cv.drawText(s,x,y,p);p.shader=null
     }
     private fun panel(cv:Canvas,x:Float,y:Float,w:Float,h:Float) {
-        rect(cv,x+3,y+7,w,h,c(0x8803234e),26f)
-        gradient(cv,x,y,w,h,intArrayOf(c(0xfff9e573),c(0xffd68b13)),26f)
-        rect(cv,x+5,y+5,w-10,h-10,c(0xff082f69),22f)
-        gradient(cv,x+10,y+10,w-20,h-20,intArrayOf(c(0xff167cba),c(0xff06346b)),18f)
-        rect(cv,x+18,y+17,w-36,5f,c(0x66ffffff),3f)
+        rect(cv,x+5,y+8,w,h,c(0xaa152344))
+        rect(cv,x,y,w,h,c(0xff392e42))
+        rect(cv,x+5,y+5,w-10,h-10,c(0xffaa6637))
+        rect(cv,x+10,y+10,w-20,h-20,c(0xffe8ac56))
+        rect(cv,x+15,y+15,w-30,h-30,c(0xff172f62))
+        rect(cv,x+20,y+20,w-40,5f,c(0xff427aa3))
+        for(i in 0..1)for(j in 0..1) {
+            val xx=x+7+i*(w-20);val yy=y+7+j*(h-20)
+            rect(cv,xx,yy,6f,6f,c(0xfff6d988))
+        }
     }
     private fun button(cv:Canvas,s:String,x:Float,y:Float,w:Float,h:Float) {
-        rect(cv,x,y+7,w,h,c(0xff53380c),25f)
-        rect(cv,x-2,y-2,w+4,h+4,c(0xfff9f7d7),25f)
-        gradient(cv,x,y,w,h,intArrayOf(c(0xfffff68c),c(0xffffcf21),c(0xffe98a06)),23f)
-        gradient(cv,x+6,y+5,w-12,h/3,intArrayOf(c(0xaaffffff),c(0x00ffffff)),18f)
-        text(cv,s,x+w/2,y+h/2+9,25f,c(0xff08315b))
+        val pressed=s=="FISHING..."
+        val dy=if(pressed)5f else 0f
+        rect(cv,x,y+7,w,h,c(0xff392f42))
+        rect(cv,x,y+dy,w,h-5,c(0xff9c542d))
+        rect(cv,x+5,y+5+dy,w-10,h-15,c(0xffef9c37))
+        rect(cv,x+10,y+10+dy,w-20,h-25,c(0xffffd55e))
+        rect(cv,x+10,y+10+dy,w-20,5f,c(0xfffff1a0))
+        text(cv,s,x+w/2,y+h/2+9+dy,25f,c(0xff20304d))
     }
     // Original indexed pixel sprites. Animation frames are composed from discrete pixel layers.
     private val spritePaint = Paint().apply { isAntiAlias=false; isFilterBitmap=false }
     private val spriteCache = HashMap<String,Bitmap>()
+    private val spriteDestination = RectF()
     private fun sprite(key:String, rows:List<String>, colors:Map<Char,Int>):Bitmap =
         spriteCache.getOrPut(key) {
             Bitmap.createBitmap(rows.maxOf { it.length },rows.size,Bitmap.Config.ARGB_8888).apply {
@@ -205,7 +214,8 @@ internal class KeychainArcadeView(
             }
         }
     private fun blit(cv:Canvas,bm:Bitmap,x:Float,y:Float,w:Float,h:Float) {
-        cv.drawBitmap(bm,null,RectF(x,y,x+w,y+h),spritePaint)
+        spriteDestination.set(x,y,x+w,y+h)
+        cv.drawBitmap(bm,null,spriteDestination,spritePaint)
     }
     private val fishColors = arrayOf(
         intArrayOf(0xff4bd36b.toInt(),0xfff6d84f.toInt(),0xfff29142.toInt(),0xff54bcf2.toInt(),0xffb0cfdd.toInt(),0xffef82c9.toInt()),
@@ -295,9 +305,9 @@ internal class KeychainArcadeView(
         for(i in 0..1) {
             val cap=if(i==0)'R' else 'G'
             val blink=frame==7
-            val happy=a?.flash?.let{it>0f}==true && a.message!="JUNK!"
+            val happy=a != null && a.flash>0f && a.message!="JUNK!"
             val eyes=if(blink)"SS" else if(i==0)"WK" else "KK"
-            val mouth=if(happy)"KWWK" else if(a?.message=="JUNK!" && a.flash>0f)"SSKK" else "SKKS"
+            val mouth=if(happy)"KWWK" else if(a != null && a.message=="JUNK!" && a.flash>0f)"SSKK" else "SKKS"
             val rows=listOf("...KKKKKK.....","..K${cap}${cap}${cap}${cap}${cap}${cap}K....",".K${cap}${cap}${cap}${cap}${cap}${cap}${cap}${cap}KK..","..KSSSSSSSK...","..KSS${eyes}SSK...","..KSS${mouth}SK...","...KSSSSSK....","....KKKKK.....","...K${cap}${cap}${cap}${cap}${cap}K....","..K${cap}${cap}${cap}${cap}${cap}${cap}${cap}K...","..K${cap}${cap}${cap}${cap}${cap}${cap}${cap}K...","..KKKKKKKKK...")
             val man=sprite("man-$i-$blink-$happy-${a?.message=="JUNK!" && a.flash>0f}",rows,boatColors)
             val lift=if(happy) (frame%3)*2f else 0f
