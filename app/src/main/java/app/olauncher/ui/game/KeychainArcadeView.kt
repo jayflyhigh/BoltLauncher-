@@ -161,10 +161,75 @@ internal class KeychainArcadeView(
         p.shader=null;p.color=color;p.style=Paint.Style.STROKE;p.strokeWidth=w
         cv.drawLine(x,y,xx,yy,p);p.style=Paint.Style.FILL
     }
+    // Original bitmap alphabet; text is drawn on the same pixel grid as the sprites.
+    private val glyphs = mapOf(
+        "0" to intArrayOf(14,17,19,21,25,17,14),
+        "1" to intArrayOf(2,6,2,2,2,2,7),
+        "2" to intArrayOf(14,17,1,2,4,8,31),
+        "3" to intArrayOf(30,1,1,14,1,1,30),
+        "4" to intArrayOf(2,6,10,18,31,2,2),
+        "5" to intArrayOf(31,16,16,30,1,1,30),
+        "6" to intArrayOf(14,16,16,30,17,17,14),
+        "7" to intArrayOf(31,1,2,4,8,8,8),
+        "8" to intArrayOf(14,17,17,14,17,17,14),
+        "9" to intArrayOf(14,17,17,15,1,1,14),
+        "A" to intArrayOf(14,17,17,31,17,17,17),
+        "B" to intArrayOf(30,17,17,30,17,17,30),
+        "C" to intArrayOf(15,16,16,16,16,16,15),
+        "D" to intArrayOf(30,17,17,17,17,17,30),
+        "E" to intArrayOf(31,16,16,30,16,16,31),
+        "F" to intArrayOf(31,16,16,30,16,16,16),
+        "G" to intArrayOf(15,16,16,23,17,17,15),
+        "H" to intArrayOf(17,17,17,31,17,17,17),
+        "I" to intArrayOf(7,2,2,2,2,2,7),
+        "J" to intArrayOf(7,2,2,2,18,18,12),
+        "K" to intArrayOf(17,18,20,24,20,18,17),
+        "L" to intArrayOf(16,16,16,16,16,16,31),
+        "M" to intArrayOf(17,27,21,21,17,17,17),
+        "N" to intArrayOf(17,25,21,19,17,17,17),
+        "O" to intArrayOf(14,17,17,17,17,17,14),
+        "P" to intArrayOf(30,17,17,30,16,16,16),
+        "Q" to intArrayOf(14,17,17,17,21,18,13),
+        "R" to intArrayOf(30,17,17,30,20,18,17),
+        "S" to intArrayOf(15,16,16,14,1,1,30),
+        "T" to intArrayOf(31,4,4,4,4,4,4),
+        "U" to intArrayOf(17,17,17,17,17,17,14),
+        "V" to intArrayOf(17,17,17,17,17,10,4),
+        "W" to intArrayOf(17,17,17,21,21,27,17),
+        "X" to intArrayOf(17,17,10,4,10,17,17),
+        "Y" to intArrayOf(17,17,10,4,4,4,4),
+        "Z" to intArrayOf(31,1,2,4,8,16,31),
+        "!" to intArrayOf(1,1,1,1,1,0,1),
+        "+" to intArrayOf(0,2,2,7,2,2,0),
+        ":" to intArrayOf(0,1,1,0,1,1,0),
+        "." to intArrayOf(0,0,0,0,0,1,1),
+        "'" to intArrayOf(1,1,0,0,0,0,0),
+        "-" to intArrayOf(0,0,0,7,0,0,0),
+        "/" to intArrayOf(1,1,2,4,8,16,16),
+        "•" to intArrayOf(0,0,2,7,2,0,0),
+        "=" to intArrayOf(0,0,7,0,7,0,0),
+    )
+    private val glyphWidths = mapOf("0" to 5,"1" to 3,"2" to 5,"3" to 5,"4" to 5,"5" to 5,"6" to 5,"7" to 5,"8" to 5,"9" to 5,"A" to 5,"B" to 5,"C" to 5,"D" to 5,"E" to 5,"F" to 5,"G" to 5,"H" to 5,"I" to 3,"J" to 5,"K" to 5,"L" to 5,"M" to 5,"N" to 5,"O" to 5,"P" to 5,"Q" to 5,"R" to 5,"S" to 5,"T" to 5,"U" to 5,"V" to 5,"W" to 5,"X" to 5,"Y" to 5,"Z" to 5,"!" to 1,"+" to 3,":" to 1,"." to 1,"'" to 1,"-" to 3,"/" to 5,"•" to 3,"=" to 3)
     private fun text(cv:Canvas,s:String,x:Float,y:Float,size:Float=24f,color:Int=Color.WHITE) {
-        p.shader=null;p.style=Paint.Style.FILL;p.color=color;p.textSize=size
-        p.typeface=Typeface.create("sans-serif-black",Typeface.BOLD);p.textAlign=Paint.Align.CENTER
-        p.setShadowLayer(2f,1f,2f,c(0xff073052)); cv.drawText(s,x,y,p);p.clearShadowLayer()
+        val label=s.uppercase(java.util.Locale.ROOT).replace('’','\'')
+        val cell=(size/8f).coerceAtLeast(1.5f)
+        val units=label.sumOf { (glyphWidths[it.toString()] ?: 3)+1 }
+        val fit=min(cell, (570f/units.coerceAtLeast(1)))
+        val start=x-units*fit/2f
+        for(pass in 0..1) {
+            var xx=start+if(pass==0)fit else 0f
+            val yy=y-7*fit+if(pass==0)fit else 0f
+            val ink=if(pass==0)c(0xff14243e) else color
+            for(ch in label) {
+                val key=ch.toString()
+                val w=glyphWidths[key] ?: 3
+                val rows=glyphs[key]
+                if(rows!=null) for(j in rows.indices) for(i in 0 until w) {
+                    if((rows[j] and (1 shl (w-i-1)))!=0) rect(cv,xx+i*fit,yy+j*fit,fit,fit,ink)
+                }
+                xx+=(w+1)*fit
+            }
+        }
     }
     private fun gradient(cv:Canvas,x:Float,y:Float,w:Float,h:Float,colors:IntArray,r:Float=0f) {
         p.style=Paint.Style.FILL;p.shader=LinearGradient(x,y,x,y+h,colors,null,Shader.TileMode.CLAMP)
@@ -182,12 +247,8 @@ internal class KeychainArcadeView(
         cv.drawOval(x,y,x+w,y+h,p);p.style=Paint.Style.FILL
     }
     private fun marquee(cv:Canvas,s:String,x:Float,y:Float,size:Float) {
-        p.shader=null;p.typeface=Typeface.create("sans-serif-black",Typeface.BOLD_ITALIC)
-        p.textAlign=Paint.Align.CENTER;p.textSize=size;p.strokeJoin=Paint.Join.ROUND
-        p.style=Paint.Style.STROKE;p.strokeWidth=10f;p.color=c(0xff083762);cv.drawText(s,x,y+3f,p)
-        p.strokeWidth=5f;p.color=Color.WHITE;cv.drawText(s,x,y,p)
-        p.style=Paint.Style.FILL;p.shader=LinearGradient(x,y-size,x,y,c(0xfffff78a),c(0xffffa400),Shader.TileMode.CLAMP)
-        cv.drawText(s,x,y,p);p.shader=null
+        text(cv,s,x,y+5f,size,c(0xffb65b30))
+        text(cv,s,x,y,size,c(0xffffe074))
     }
     private fun panel(cv:Canvas,x:Float,y:Float,w:Float,h:Float) {
         rect(cv,x+5,y+8,w,h,c(0xaa152344))
@@ -302,10 +363,8 @@ internal class KeychainArcadeView(
         if(f.kind==Kind.CLOCK)arcadeRed(cv,"+10",x,yy+7f,22f)
     }
     private fun arcadeRed(cv:Canvas,s:String,x:Float,y:Float,size:Float) {
-        p.shader=null;p.typeface=Typeface.create("sans-serif-black",Typeface.BOLD_ITALIC)
-        p.textAlign=Paint.Align.CENTER;p.textSize=size;p.strokeJoin=Paint.Join.ROUND
-        p.style=Paint.Style.STROKE;p.strokeWidth=6f;p.color=Color.WHITE;cv.drawText(s,x,y,p)
-        p.style=Paint.Style.FILL;p.color=c(0xffdc302e);cv.drawText(s,x,y,p)
+        text(cv,s,x,y+2.5f,size,c(0xff6d3048))
+        text(cv,s,x,y,size,c(0xffff645b))
     }
     private val boatColors = mapOf('K' to 0xff342a42.toInt(),'Y' to 0xffffd65b.toInt(),'O' to 0xffe38c30.toInt(),'B' to 0xff986039.toInt(),'W' to 0xfffff4d7.toInt(),'R' to 0xffcf414d.toInt(),'S' to 0xfff2ae72.toInt(),'G' to 0xff419a60.toInt(),'D' to 0xff256071.toInt(),'H' to 0xffffe7a1.toInt())
     private fun boat(cv:Canvas,x:Float) {
