@@ -25,7 +25,7 @@ internal class KeychainArcadeView(
     private data class Player(val x: Float, var depth: Float = 0f, var held: Boolean = false,
         var descending: Boolean = false, var returning: Boolean = false,
         var score: Int = 0, var double: Boolean = false, var caught: Catch? = null,
-        var pointer: Int = -1, var flash: Float = 0f, var message: String = "")
+        var pointer: Int = -1, var flash: Float = 0f, var message: String = "", var hoverRequested: Boolean = false)
     private val prefs = context.getSharedPreferences("fishin_time", Context.MODE_PRIVATE)
     private var sound = prefs.getBoolean("sound", true)
     private var high = prefs.getInt("high", 0)
@@ -74,13 +74,13 @@ internal class KeychainArcadeView(
             roll < 5 -> Kind.CHEST; roll < 7 -> Kind.CLOCK
             roll < 15 -> listOf(Kind.TIRE,Kind.BOOT,Kind.PLATE,Kind.CAN).random()
             else -> Kind.FISH }
-        val speed = (45f + lane * 16f + rng.nextFloat()*40f) * if(rng.nextBoolean()) 1 else -1
+        val speed = (45f + lane * 16f + rng.nextFloat()*40f) * (if(rng.nextBoolean()) 1 else -1)
         val x = if(initial) rng.nextFloat()*560f+20f else if(speed>0) -65f else 665f
         fish.add(Catch(kind,lane,x,speed,rng.nextInt(3),rng.nextFloat()*6.28f))
     }
     private fun y(f: Catch) = 300f + f.lane * 110f + sin(elapsed*3f+f.phase)*5f
     private fun hookY(a: Player) = 235f + a.depth
-    private fun releaseAll() { players.forEach { it.held=false; it.pointer=-1 } }
+    private fun releaseAll() { players.forEach { it.held=false; it.pointer=-1; it.hoverRequested=false } }
     private fun step(dt: Float) {
         elapsed += dt
         if(screen != Screen.PLAY) return
@@ -95,13 +95,13 @@ internal class KeychainArcadeView(
                 a.depth += 280f*dt
                 if(a.depth >= 425f || (!a.held && a.depth >= 65f)) { a.descending=false; a.returning=true }
             } else if(a.returning) {
-                if(a.held && a.caught == null && a.depth > 65f && a.depth < 410f) {
+                if(a.hoverRequested && a.held && a.caught == null && a.depth > 65f && a.depth < 410f) {
                     // Hover mode allows bobbing the hook by pressing again.
-                    a.descending=true; a.returning=false
+                    a.hoverRequested=false; a.descending=true; a.returning=false
                 } else {
                     a.depth = (a.depth-350f*dt).coerceAtLeast(0f)
                     if(a.depth == 0f) {
-                        a.returning=false
+                        a.returning=false; a.hoverRequested=false
                         a.caught?.let { award(a,it) }; a.caught=null
                         if(a.held) a.descending=true
                     }
@@ -272,11 +272,12 @@ internal class KeychainArcadeView(
                     val a=players[if(players.size==2 && x>=300f)1 else 0]
                     if(a.pointer<0){a.pointer=e.getPointerId(idx);a.held=true
                         if(!a.returning && a.caught==null)a.descending=true
+                        else if(a.caught==null)a.hoverRequested=true
                         beep(ToneGenerator.TONE_PROP_BEEP,70)}
                 }
             }
             MotionEvent.ACTION_UP, MotionEvent.ACTION_POINTER_UP -> {
-                players.filter { it.pointer==e.getPointerId(idx) }.forEach { it.held=false;it.pointer=-1 }
+                players.filter { it.pointer==e.getPointerId(idx) }.forEach { it.held=false;it.pointer=-1;it.hoverRequested=false }
                 if(e.actionMasked==MotionEvent.ACTION_UP) {
                     performClick()
                     when(screen) {
