@@ -195,91 +195,75 @@ internal class KeychainArcadeView(
         gradient(cv,x+6,y+5,w-12,h/3,intArrayOf(c(0xaaffffff),c(0x00ffffff)),18f)
         text(cv,s,x+w/2,y+h/2+9,25f,c(0xff08315b))
     }
+    // Original indexed pixel sprites. Animation frames are composed from discrete pixel layers.
+    private val spritePaint = Paint().apply { isAntiAlias=false; isFilterBitmap=false }
+    private val spriteCache = HashMap<String,Bitmap>()
+    private fun sprite(key:String, rows:List<String>, colors:Map<Char,Int>):Bitmap =
+        spriteCache.getOrPut(key) {
+            Bitmap.createBitmap(rows.maxOf { it.length },rows.size,Bitmap.Config.ARGB_8888).apply {
+                rows.forEachIndexed { y,row -> row.forEachIndexed { x,ch -> colors[ch]?.let { setPixel(x,y,it) } } }
+            }
+        }
+    private fun blit(cv:Canvas,bm:Bitmap,x:Float,y:Float,w:Float,h:Float) {
+        cv.drawBitmap(bm,null,RectF(x,y,x+w,y+h),spritePaint)
+    }
+    private val fishColors = arrayOf(
+        intArrayOf(0xff4bd36b.toInt(),0xfff6d84f.toInt(),0xfff29142.toInt(),0xff54bcf2.toInt(),0xffb0cfdd.toInt(),0xffef82c9.toInt()),
+        intArrayOf(0xff3569e9.toInt(),0xffe5c846.toInt(),0xfff17a39.toInt(),0xffa778ed.toInt(),0xffeedf98.toInt(),0xffdf545a.toInt()),
+        intArrayOf(0xffdc4c52.toInt(),0xfff19b51.toInt(),0xff68c7ae.toInt(),0xff9b66bc.toInt(),0xffe6b64b.toInt(),0xff7dbaae.toInt()),
+        intArrayOf(0xff83ae55.toInt(),0xff4d91c6.toInt(),0xffdbb94a.toInt(),0xff75c6bb.toInt(),0xffc8505b.toInt(),0xff6292e0.toInt())
+    )
+    private fun fishSprite(f:Catch, frame:Int):Bitmap {
+        val species=(f.variant*2+(if(f.phase>3.14f)1 else 0)).coerceIn(0,5)
+        val col=fishColors[f.lane][species]
+        val key="fish-${f.lane}-$species-$frame"
+        val tail=if(frame in 2..5) arrayOf("....","K...","KM..","KMM.","KMMM","KMMM","KMM.","KM..","K...","....","....","....") else arrayOf("K...","KM..","KMM.","KMMM",".KMM","..KM",".KMM","KMMM","KMM.","KM..","K...","....")
+        val body=listOf(
+            ".......KKKK........",".....KKHHHHKK......","...KKHHHHMMMMKK....",
+            "..KHHMMMMMMMMMMKK..",".KMMMMMMMMMMMWWMK..","KMMMMMMMMMMMMWBMMK.",
+            "KMMMMMMMMMMMMWWMMMK","KMMMMMMMMMMMMMMMMMK",".KSSMMMMMMMMMMMKK..",
+            "..KKSSSSSSSSSKK....","....KKKKKKKK.......",".......KSK.........")
+        val rows=body.mapIndexed { y,row ->
+            tail[y]+row.mapIndexed { x,ch ->
+                if(ch=='M' && x in 4..12 && ((species==1||species==2||species==4)&& (x+y/3)%5==0)) 'A'
+                else if(ch=='M' && species==3 && x%4==0 && y%3==0) 'H'
+                else if(ch=='W' && frame==7) 'S' else ch
+            }.joinToString("")
+        }
+        val dark=androidx.core.graphics.ColorUtils.blendARGB(col,0xff142447.toInt(),.46f)
+        val light=androidx.core.graphics.ColorUtils.blendARGB(col,Color.WHITE,.43f)
+        return sprite(key,rows,mapOf('K' to 0xff142447.toInt(),'M' to col,'H' to light,'S' to dark,'A' to 0xffffe4ab.toInt(),'W' to Color.WHITE,'B' to 0xff101d32.toInt()))
+    }
+    private fun itemSprite(kind:Kind,frame:Int):Bitmap {
+        val rows=when(kind) {
+            Kind.BLOWFISH -> listOf(".......R.......","...R..RRR..R...","..RRRRRRRRRRR..",".RRHHHHRHHHRRR.","RRHHWWRRWWRRRRR","RHHHWBRRWBRRRRR","RRRRRRRRRRRRRRR",".RWWWWKWWWWWWR.","RRWWWWWWWWWWWRR",".RWWWWWWWWWWR..","..RRWWWWWRRR...","....RRRRRR.....","...R.....R.....")
+            Kind.CHEST -> listOf("..GGGGGGGGGGG..",".GHHHHHHHHHHHG.","GGBBBGBBBGBBBGG","GGBBBGBBBGBBBGG","GGGGGGGGGGGGGGG","KBBBBGGGGBBBBBK","KBBBBGKKGBBBBBK","KBBBBGGGGBBBBBK","KBBBBBBBBBBBBBK","KGGGGGGGGGGGGGK","KKKKKKKKKKKKKKK")
+            Kind.CLOCK -> listOf("..GG..GGG..GG..",".GHHG.GHG.GHHG.","..GGGGGGGGGGG..","..GWWWWWWWWWG..",".GWWWWKWWWWWWG.",".GWWWWKWWWWWWG.",".GWWWWKKKWWWWG.",".GWWWWWWWWWWWG.","..GWWWWWWWWWG..","...GGGGGGGGG...","..GG.......GG..")
+            Kind.TIRE -> listOf("....KKKKKK.....","..KKSSSSSSKK...","..KSKKKKKKSK...","..KS......SK...","..KS......SK...","..KS......SK...","..KS......SK...","..KSKKKKKKSK...","..KKSSSSSSKK...","....KKKKKK.....")
+            Kind.BOOT -> listOf("..BBBBBB.......","..BHHHHB.......","..BHGGHB.......","..BHGGHB.......","..BHHHHB.......","..BBBBBB.......","..BBBBBBGGGG...","..BBBBBBBBBBG..","..BBBBBBBBBBBG.","..KKKKKKKKKKKK.")
+            Kind.PLATE -> listOf("....KKKKKKK....","..KKWWWWWWWKK..",".KWWWHHHWWWWWK.","KWWWWBBWWWWWWWK","KWWWWWWWWBBWWWK",".KWWWWWWWWWWK..","..KKKKKKKKKK...")
+            Kind.CAN -> listOf("....SSSSSS.....","...SWWKWWSS....","...SRRRRRS.....","...SRWWRRS.....","....SRRRRS.....","...SRRWWRS.....","...SRRRRRS.....","...SWWWWWS.....","....SSSSS......")
+            else -> listOf("K")
+        }
+        return sprite("item-${kind.name}",rows,mapOf('K' to 0xff172843.toInt(),'R' to 0xffcf354c.toInt(),'H' to 0xffffc36d.toInt(),'W' to 0xfffff1dc.toInt(),'B' to 0xff8e4c30.toInt(),'G' to 0xffffc44b.toInt(),'S' to 0xff687c92.toInt()))
+    }
     private fun creature(cv:Canvas,f:Catch,x:Float=f.x, yy:Float=y(f)) {
+        val frame=((elapsed*10+f.phase*2).toInt()%8+8)%8
         cv.save();cv.translate(x,yy)
-        if(f.speed<0) cv.scale(-1f,1f)
-        val ink=c(0xff15374c)
-        when(f.kind) {
-            Kind.FISH -> {
-                val col=palette[f.lane]
-                val h=29f+f.lane*5f
-                val w=if(f.variant==1) 66f else if(f.variant==2) 49f else 57f
-                val tailSwing=sin(elapsed*12f+f.phase)*7f
-                val tail=Path().apply { moveTo(-w*.32f,0f); cubicTo(-w*.55f,-8f,-w*.72f,-h*.63f+tailSwing,-w*.81f,-h*.48f+tailSwing)
-                    quadTo(-w*.66f,0f,-w*.81f,h*.48f+tailSwing);quadTo(-w*.56f,h*.44f,-w*.32f,0f);close() }
-                outline(cv,tail,col)
-                val dorsal=Path().apply { moveTo(-w*.24f,-h*.38f);quadTo(-8f,-h*.95f,12f,-h*.49f);lineTo(18f,-h*.23f);close() }
-                outline(cv,dorsal,col)
-                val belly=Path().apply { moveTo(-12f,h*.29f);quadTo(2f,h*.88f,18f,h*.28f);close() }
-                outline(cv,belly,col)
-                glossyOval(cv,-w/2,-h/2,w,h,androidx.core.graphics.ColorUtils.blendARGB(col,Color.WHITE,.42f),androidx.core.graphics.ColorUtils.blendARGB(col,ink,.25f))
-                cv.save()
-                val bodyClip=Path().apply { addOval(-w/2+2,-h/2+2,w/2-2,h/2-2,Path.Direction.CW) }
-                cv.clipPath(bodyClip)
-                if(f.variant==1) repeat(3) { i ->
-                    val xx=-w*.28f+i*11f
-                    val stripe=Path().apply {moveTo(xx,-h/2);quadTo(xx+12f,0f,xx-2f,h/2);lineTo(xx+5f,h/2);quadTo(xx+19f,0f,xx+7f,-h/2);close()}
-                    p.color=c(0xaafff0ad);cv.drawPath(stripe,p)
-                } else if(f.variant==2) repeat(6) { i -> oval(cv,-w*.32f+(i%3)*10f,-h*.23f+(i/3)*12f,5f,5f,c(0x99533c82)) }
-                oval(cv,-w*.32f,-h*.38f,w*.45f,h*.18f,c(0x88ffffff))
-                oval(cv,-w*.3f,h*.14f,w*.6f,h*.28f,c(0x44fff2b7))
-                cv.restore()
-                val fin=Path().apply {moveTo(-3f,0f);quadTo(-17f,-8f,-19f,9f);quadTo(-7f,14f,3f,3f);close()}
-                outline(cv,fin,androidx.core.graphics.ColorUtils.blendARGB(col,Color.WHITE,.25f),ink,1.5f)
-                oval(cv,w*.17f,-h*.36f,15f,18f,ink);oval(cv,w*.17f+1,-h*.36f+1,13f,16f,Color.WHITE)
-                oval(cv,w*.17f+7,-h*.36f+5,6f,9f,ink);oval(cv,w*.17f+9,-h*.36f+6,2f,3f,Color.WHITE)
-                p.color=ink;p.style=Paint.Style.STROKE;p.strokeWidth=2f
-                cv.drawArc(w*.19f,0f,w*.48f,h*.32f,8f,125f,false,p);p.style=Paint.Style.FILL
-            }
-            Kind.BLOWFISH -> {
-                val radius=25f+sin(elapsed*4f+f.phase)*2f
-                repeat(12) { i ->
-                    val angle=i*PI.toFloat()/6f
-                    val spike=Path().apply {moveTo(cos(angle-.13f)*radius*.8f,sin(angle-.13f)*radius*.8f)
-                        lineTo(cos(angle)*radius*1.35f,sin(angle)*radius*1.35f)
-                        lineTo(cos(angle+.13f)*radius*.8f,sin(angle+.13f)*radius*.8f);close()}
-                    outline(cv,spike,c(0xffffca48),ink,1.7f)
-                }
-                glossyOval(cv,-radius,-radius,radius*2,radius*2,c(0xffffe887),c(0xffdd8d29))
-                oval(cv,-radius*.7f,0f,radius*1.4f,radius*.85f,c(0xffffeec3))
-                repeat(6) { i -> oval(cv,-17f+(i%3)*11f,-17f+(i/3)*8f,4f,4f,c(0xffae7329)) }
-                oval(cv,5f,-13f,17f,20f,ink);oval(cv,6f,-12f,15f,18f,Color.WHITE)
-                oval(cv,14f,-7f,6f,9f,ink);oval(cv,16f,-6f,2f,3f,Color.WHITE)
-                oval(cv,18f,6f,10f,7f,c(0xffa85929))
-            }
-            Kind.CHEST -> {
-                rect(cv,-30f,-18f,60f,39f,ink,8f)
-                gradient(cv,-27f,-4f,54f,22f,intArrayOf(c(0xffc17c32),c(0xff613318)),4f)
-                gradient(cv,-27f,-16f,54f,15f,intArrayOf(c(0xffffd564),c(0xff8a4c19)),8f)
-                for(i in listOf(-20f,16f)) gradient(cv,i,-15f,6f,32f,intArrayOf(c(0xfffff5ac),c(0xffb97710)),2f)
-                rect(cv,-7f,-5f,14f,13f,c(0xffffd457),3f);oval(cv,-2f,-2f,4f,6f,ink)
-                val sparkle=Path().apply {moveTo(20f,-30f);lineTo(23f,-22f);lineTo(31f,-19f);lineTo(23f,-16f);lineTo(20f,-8f);lineTo(17f,-16f);lineTo(9f,-19f);lineTo(17f,-22f);close()}
-                cv.save();cv.scale(.9f+.1f*sin(elapsed*5),.9f+.1f*sin(elapsed*5));outline(cv,sparkle,c(0xfffffbc7),c(0xffffd445),1f);cv.restore()
-            }
-            Kind.CLOCK -> {
-                glossyOval(cv,-23f,-23f,46f,46f,c(0xfffff0a0),c(0xffd68e12))
-                oval(cv,-17f,-17f,34f,34f,c(0xfffffff0))
-                repeat(12) { i -> val a=i*PI.toFloat()/6;line(cv,cos(a)*12,sin(a)*12,cos(a)*15,sin(a)*15,ink,1.5f) }
-                line(cv,0f,0f,0f,-12f,ink);line(cv,0f,0f,10f,5f,ink);oval(cv,-2f,-2f,4f,4f,ink)
-                rect(cv,-8f,-29f,16f,7f,c(0xffe0a22c),3f)
-            }
-            Kind.TIRE -> {
-                p.shader=null;p.style=Paint.Style.STROKE;p.strokeWidth=12f;p.color=c(0xff26323b);cv.drawOval(-18f,-20f,18f,20f,p)
-                p.strokeWidth=2f;p.color=c(0xff667989);cv.drawOval(-23f,-25f,23f,25f,p)
-                repeat(9) { i -> val a=i*2f*PI.toFloat()/9f;line(cv,cos(a)*17,sin(a)*19,cos(a)*23,sin(a)*25,c(0xff77808b),2f) };p.style=Paint.Style.FILL
-            }
-            Kind.BOOT -> {
-                val boot=Path().apply {moveTo(-18f,-24f);lineTo(5f,-24f);lineTo(3f,3f);quadTo(29f,0f,30f,15f);quadTo(24f,23f,-19f,19f);close()}
-                outline(cv,boot,c(0xffa76d36));line(cv,-16f,16f,25f,16f,ink,4f)
-                line(cv,-17f,-18f,4f,-18f,c(0xffe0aa63),3f)
-                repeat(3) { i -> line(cv,-4f,-12f+i*5f,4f,-12f+i*5f,c(0xfff1c18a),2f) }
-            }
-            Kind.PLATE -> { rect(cv,-28f,-13f,56f,26f,c(0xffdedbc6),3f);text(cv,"JUNK",0f,5f,12f,ink) }
-            Kind.CAN -> { cv.rotate(-18f);rect(cv,-14f,-20f,28f,40f,ink,5f);gradient(cv,-12f,-18f,24f,36f,intArrayOf(c(0xfff5fbff),c(0xff8b9ca7)),4f);rect(cv,-12f,-10f,24f,22f,c(0xffcd4534),3f);oval(cv,-12f,-21f,24f,8f,c(0xffdce6ec));oval(cv,-4f,-19f,8f,3f,ink);line(cv,-8f,-7f,-8f,9f,c(0x99ffffff),3f) }
+        if(f.speed<0)cv.scale(-1f,1f)
+        if(f.kind==Kind.FISH) {
+            val w=70f+f.lane*3f
+            val h=30f+f.lane*5f
+            blit(cv,fishSprite(f,frame),-w/2,-h/2,w,h)
+        } else {
+            val bm=itemSprite(f.kind,frame)
+            val w=if(f.kind==Kind.CHEST)62f else 52f
+            val h=w*bm.height/bm.width
+            blit(cv,bm,-w/2,-h/2,w,h)
         }
         cv.restore()
-        if(f.kind==Kind.BLOWFISH) arcadeRed(cv,"2X",x,yy+9f,28f)
-        if(f.kind==Kind.CLOCK) { arcadeRed(cv,"10",x,yy+2f,24f); text(cv,"SECONDS",x,yy+17f,10f,c(0xffc32625)) }
+        if(f.kind==Kind.BLOWFISH)arcadeRed(cv,"2X",x,yy+9f,25f)
+        if(f.kind==Kind.CLOCK)arcadeRed(cv,"+10",x,yy+7f,22f)
     }
     private fun arcadeRed(cv:Canvas,s:String,x:Float,y:Float,size:Float) {
         p.shader=null;p.typeface=Typeface.create("sans-serif-black",Typeface.BOLD_ITALIC)
