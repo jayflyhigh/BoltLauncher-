@@ -31,7 +31,7 @@ internal class KeychainArcadeView(
     private var high = prefs.getInt("high", 0)
     private var totalTickets = prefs.getInt("tickets", 0)
     private var screen = Screen.TITLE
-    private var players = listOf(Player(300f))
+    private var players = listOf(Player(125f))
     private val fish = mutableListOf<Catch>()
     private val p = Paint(Paint.ANTI_ALIAS_FLAG)
     private val rng = Random.Default
@@ -63,7 +63,7 @@ internal class KeychainArcadeView(
             tone?.startTone(id, ms) } catch (_: RuntimeException) { }
     }
     private fun start(two: Boolean) {
-        players = if (two) listOf(Player(175f), Player(425f)) else listOf(Player(300f))
+        players = if (two) listOf(Player(125f), Player(405f)) else listOf(Player(125f))
         fish.clear(); remaining = 30f; spawn = 0f; elapsed = 0f; last = 0
         repeat(4) { lane -> repeat(3) { addFish(lane, true) } }
         screen = Screen.PLAY; beep(ToneGenerator.TONE_PROP_ACK); invalidate()
@@ -121,7 +121,7 @@ internal class KeychainArcadeView(
             beep(ToneGenerator.TONE_PROP_ACK, 300)
         }
     }
-    private fun tickets(score: Int) = (score/15).coerceIn(1,50)
+    private fun tickets(score: Int) = (score/15).coerceIn(0,50)
     private fun award(a: Player,f: Catch) {
         val value=when(f.kind) {
             Kind.FISH -> points[f.lane]*(if(a.double) 2 else 1)
@@ -131,8 +131,8 @@ internal class KeychainArcadeView(
         a.score += value
         a.message=when(f.kind) {
             Kind.FISH -> "+$value"; Kind.CHEST -> "JACKPOT +200"
-            Kind.BLOWFISH -> { a.double=true; "DOUBLE POINTS!" }
-            Kind.CLOCK -> { remaining+=30f; "+30 SECONDS!" }
+            Kind.BLOWFISH -> { a.double=true; "2X POINTS!" }
+            Kind.CLOCK -> { remaining+=10f; "+10 SECONDS!" }
             else -> "JUNK!"
         }
         a.flash=1.4f
@@ -274,14 +274,39 @@ internal class KeychainArcadeView(
             Kind.CAN -> { cv.rotate(-18f);rect(cv,-14f,-20f,28f,40f,ink,5f);gradient(cv,-12f,-18f,24f,36f,intArrayOf(c(0xfff5fbff),c(0xff8b9ca7)),4f);rect(cv,-12f,-10f,24f,22f,c(0xffcd4534),3f);oval(cv,-12f,-21f,24f,8f,c(0xffdce6ec));oval(cv,-4f,-19f,8f,3f,ink);line(cv,-8f,-7f,-8f,9f,c(0x99ffffff),3f) }
         }
         cv.restore()
+        if(f.kind==Kind.BLOWFISH) arcadeRed(cv,"2X",x,yy+9f,28f)
+        if(f.kind==Kind.CLOCK) { arcadeRed(cv,"10",x,yy+2f,24f); text(cv,"SECONDS",x,yy+17f,10f,c(0xffc32625)) }
+    }
+    private fun arcadeRed(cv:Canvas,s:String,x:Float,y:Float,size:Float) {
+        p.shader=null;p.typeface=Typeface.create("sans-serif-black",Typeface.BOLD_ITALIC)
+        p.textAlign=Paint.Align.CENTER;p.textSize=size;p.strokeJoin=Paint.Join.ROUND
+        p.style=Paint.Style.STROKE;p.strokeWidth=6f;p.color=Color.WHITE;cv.drawText(s,x,y,p)
+        p.style=Paint.Style.FILL;p.color=c(0xffdc302e);cv.drawText(s,x,y,p)
+    }
+    private fun boat(cv:Canvas,x:Float) {
+        cv.save();cv.translate(x,0f)
+        val hull=Path().apply { moveTo(-69f,191f);lineTo(68f,191f);quadTo(54f,214f,24f,216f);lineTo(-36f,216f);quadTo(-62f,212f,-69f,191f);close() }
+        outline(cv,hull,c(0xffffd33b),c(0xffa76b19),2f)
+        rect(cv,-65f,189f,130f,7f,c(0xfffff3a0),3f)
+        for(xx in listOf(-42f,17f)) {
+            oval(cv,xx-8f,157f,25f,36f,c(0xffed522b))
+            oval(cv,xx-9f,137f,24f,27f,c(0xffffce78))
+            oval(cv,xx-13f,133f,31f,9f,c(0xffffdd40))
+            oval(cv,xx-7f,124f,20f,15f,c(0xffffe75c))
+            oval(cv,xx+8f,146f,4f,5f,c(0xff40291c))
+            line(cv,xx+9f,170f,xx+28f,177f,c(0xffffce78),7f)
+        }
+        line(cv,43f,176f,78f,160f,c(0xff80501e),3f)
+        line(cv,78f,160f,0f,211f,c(0xff80501e),2f)
+        cv.restore()
     }
     private fun sea(cv:Canvas) {
-        p.shader=LinearGradient(0f,0f,0f,210f,intArrayOf(c(0xff36bcf2),c(0xffe2faff)),null,Shader.TileMode.CLAMP)
+        p.shader=LinearGradient(0f,0f,0f,210f,intArrayOf(c(0xff65d9f5),c(0xffe2faff)),null,Shader.TileMode.CLAMP)
         cv.drawRect(0f,0f,600f,220f,p)
         p.shader=null
         oval(cv,470f,34f,74f,74f,c(0xffffe66c))
         for(i in 0..2) { val x=35f+i*190;oval(cv,x,105f,92f,27f,Color.WHITE);oval(cv,x+23,88f,55f,42f,Color.WHITE) }
-        p.shader=LinearGradient(0f,210f,0f,750f,intArrayOf(c(0xff69e9ee),c(0xff17a9dc),c(0xff0866b0),c(0xff103b77)),null,Shader.TileMode.CLAMP)
+        p.shader=LinearGradient(0f,210f,0f,750f,intArrayOf(c(0xff20d5de),c(0xff149fca),c(0xff187caf),c(0xff398eae)),null,Shader.TileMode.CLAMP)
         cv.drawRect(0f,210f,600f,760f,p);p.shader=null
         cv.save();cv.clipRect(0f,210f,600f,750f)
         repeat(6) { i ->
@@ -299,8 +324,22 @@ internal class KeychainArcadeView(
             oval(cv,x,yy,d,d,c(0x22b9f6ff));p.style=Paint.Style.STROKE;p.strokeWidth=1.4f;p.color=c(0x88b9f6ff);cv.drawOval(x,yy,x+d,yy+d,p);p.style=Paint.Style.FILL
             oval(cv,x+d*.19f,yy+d*.16f,d*.22f,d*.2f,c(0xbbeeffff))
         }
+        // Layered slate reef and distant blue vegetation, as in the arcade playfield.
+        repeat(7) { i ->
+            val xx=35f+i*92f
+            val yy=650f+(i%3)*12f
+            val reef=Path().apply {moveTo(xx-65f,yy+58f);lineTo(xx-38f,yy+12f);lineTo(xx-10f,yy-10f);lineTo(xx+25f,yy+4f);lineTo(xx+67f,yy+52f);close()}
+            outline(cv,reef,c(0xff257e9e),c(0xff317d9c),2f)
+            repeat(4) { j -> line(cv,xx-30f+j*13f,yy+23f,xx-12f+j*13f,yy+7f,c(0xff459ab0),2f) }
+        }
+        repeat(8) { i ->
+            val yy=230f+i*61f
+            val cliff=Path().apply {moveTo(600f,yy-22f);lineTo(562f-(i%3)*9f,yy);lineTo(540f-(i%2)*13f,yy+27f);lineTo(573f,yy+52f);lineTo(600f,yy+65f);close()}
+            outline(cv,cliff,c(0xff376c94),c(0xff5286a7),2f)
+            line(cv,565f,yy+11f,596f,yy+3f,c(0xff6da9b8),4f)
+        }
         val sand=Path().apply {moveTo(0f,721f);cubicTo(140f,680f,180f,750f,320f,716f);quadTo(460f,690f,600f,727f);lineTo(600f,765f);lineTo(0f,765f);close()}
-        p.shader=LinearGradient(0f,700f,0f,765f,c(0xffe9cf8c),c(0xffa68045),Shader.TileMode.CLAMP);cv.drawPath(sand,p);p.shader=null
+        p.shader=LinearGradient(0f,700f,0f,765f,c(0xff75c6bc),c(0xff398e9e),Shader.TileMode.CLAMP);cv.drawPath(sand,p);p.shader=null
         repeat(16) { i ->
             val x=(i*91f)%600;val h=25f+(i%4)*12f;val sway=sin(elapsed*1.9f+i)*12f
             val weed=Path().apply {moveTo(x,741f);cubicTo(x-16f,720f,x+18f+sway,741f-h*.7f,x+sway,741f-h);cubicTo(x+28f+sway,741f-h*.6f,x-2f,728f,x+6f,741f);close()}
@@ -309,7 +348,7 @@ internal class KeychainArcadeView(
         repeat(8) { i -> val x=(i*109f)%600;val yy=734f+(i%3)*5f;glossyOval(cv,x-18,yy,36f,15f,c(0xffabb7ae),c(0xff526f74)) }
         repeat(36) { i -> oval(cv,(i*73f)%600,746f+(i%3)*3f,3f,2f,c(0xff927344)) }
         cv.restore()
-        for(i in 0..3) text(cv,points[i].toString(),24f,306f+i*110,20f,palette[i])
+        for(i in 0..3) { text(cv,points[i].toString(),565f,300f+i*110,32f,palette[i]); text(cv,"POINTS",565f,320f+i*110,14f) }
     }
     override fun onDraw(cv: Canvas) {
         super.onDraw(cv)
@@ -330,8 +369,7 @@ internal class KeychainArcadeView(
                 rect(cv,a.x-77,117f,154f,55f,c(0xfff6f1ce),12f)
                 text(cv,"P${i+1}  ${a.score}",a.x,140f,27f,c(0xff153b61))
                 text(cv,if(a.double)"2X POINTS" else "${tickets(a.score)} TICKETS",a.x,169f,18f,c(0xff153b61))
-                rect(cv,a.x-46,187f,92f,25f,c(0xffa35a24),10f)
-                rect(cv,a.x-32,177f,64f,14f,c(0xffffd050),5f)
+                boat(cv,a.x)
                 line(cv,a.x,211f,a.x,hookY(a),c(0xffe2f7ff),2f)
                 p.color=c(0xffdbe8ee);p.style=Paint.Style.STROKE;p.strokeWidth=5f
                 cv.drawArc(a.x-11,hookY(a)-3,a.x+11,hookY(a)+21,0f,180f,false,p);p.style=Paint.Style.FILL
@@ -348,7 +386,7 @@ internal class KeychainArcadeView(
         when(screen) {
             Screen.TITLE -> {
                 panel(cv,45f,290f,510f,325f)
-                marquee(cv,"CATCH FISH!",300f,350f,45f);marquee(cv,"WIN TICKETS!",300f,397f,36f)
+                marquee(cv,"PRESS BUTTON",300f,350f,39f);marquee(cv,"TO START!",300f,397f,40f)
                 text(cv,"HIGH SCORE  $high",300f,460f,27f)
                 text(cv,"FREE PLAY  •  $totalTickets TICKETS",300f,505f,22f)
                 button(cv,"1 PLAYER",35f,784f,250f,76f);button(cv,"2 PLAYERS",315f,784f,250f,76f)
@@ -358,18 +396,18 @@ internal class KeychainArcadeView(
             Screen.RULES -> {
                 panel(cv,30f,265f,540f,430f)
                 text(cv,"INSTRUCTIONS",300f,315f,35f,c(0xffffdc43))
-                listOf("Hold FISH to lower the hook.","Release to reel it back.","Catch deeper fish for more points.","5  /  8  /  15  /  30 points","Blowfish: double points","Chest: 200 point jackpot","Clock: 30 extra seconds","Avoid junk!").forEachIndexed { i,s -> text(cv,s,300f,360f+i*40f,22f) }
+                listOf("Hold FISH to lower the hook.","Release to reel it back.","Catch deeper fish for more points.","5  /  8  /  15  /  30 points","Blowfish: double points","Chest: 200 point jackpot","Clock: 10 extra seconds","Avoid junk!").forEachIndexed { i,s -> text(cv,s,300f,360f+i*40f,22f) }
                 button(cv,"BACK",150f,840f,300f,80f)
             }
             Screen.PLAY -> {
                 players.forEachIndexed { i,a -> val x=if(players.size==1) 130f else 20f+i*300f
                     button(cv,if(a.held)"FISHING..." else "FISH",x,800f,if(players.size==1)340f else 260f,105f) }
                 text(cv,"HOLD TO DROP  •  RELEASE TO REEL",300f,946f,19f)
-                text(cv,"BACK TO PAUSE",300f,982f,17f)
+                text(cv,"15 POINTS = 1 TICKET",300f,982f,17f)
             }
             Screen.PAUSE, Screen.RESULT -> {
                 panel(cv,35f,300f,530f,320f)
-                text(cv,if(screen==Screen.PAUSE)"PAUSED" else "TIME’S UP!",300f,363f,40f,c(0xffffdc43))
+                if(screen==Screen.PAUSE) text(cv,"PAUSED",300f,363f,40f) else arcadeRed(cv,"TIME’S UP!",300f,363f,46f)
                 players.forEachIndexed { i,a -> text(cv,"P${i+1}: ${a.score} POINTS  •  ${tickets(a.score)} TICKETS",300f,425f+i*42,23f) }
                 text(cv,"HIGH SCORE  $high",300f,550f,25f)
                 button(cv,if(screen==Screen.PAUSE)"RESUME" else "PLAY AGAIN",35f,810f,250f,85f)
