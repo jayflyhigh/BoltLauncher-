@@ -100,6 +100,23 @@ class BoltSearchInput @JvmOverloads constructor(
 
     private fun refreshCaret() = invalidate()
 
+    override fun onTextChanged(text: CharSequence?, start: Int, lengthBefore: Int, lengthAfter: Int) {
+        super.onTextChanged(text, start, lengthBefore, lengthAfter)
+        refreshCaret()
+    }
+
+    override fun onScrollChanged(left: Int, top: Int, oldLeft: Int, oldTop: Int) {
+        super.onScrollChanged(left, top, oldLeft, oldTop)
+        // TextView can scroll after the selection callback, especially during IME batches.
+        // Redraw the entire caret layer using the new viewport.
+        refreshCaret()
+    }
+
+    override fun onSizeChanged(width: Int, height: Int, oldWidth: Int, oldHeight: Int) {
+        super.onSizeChanged(width, height, oldWidth, oldHeight)
+        refreshCaret()
+    }
+
     override fun onSelectionChanged(start: Int, end: Int) {
         super.onSelectionChanged(start, end)
         refreshCaret()
@@ -137,21 +154,24 @@ class BoltSearchInput @JvmOverloads constructor(
         val offset = selectionStart.coerceIn(0, textLayout.text.length)
         val line = textLayout.getLineForOffset(offset)
 
-        // Layout horizontal coordinates are relative to the text origin. TextView
-        // scrolls the text independently, so account for scrollX before clipping.
-        val x = compoundPaddingLeft + textLayout.getPrimaryHorizontal(offset) - scrollX
-        val clipLeft = compoundPaddingLeft.toFloat()
-        val clipRight = (width - compoundPaddingRight).toFloat()
-        if (x + cursorWidth <= clipLeft || x >= clipRight) {
-            return
-        }
+        // View's drawing canvas already includes its scroll translation. Keep
+        // the caret in text-layout coordinates, just as TextView draws its text.
+        // Only the clipping bounds move with the scrolled viewport.
+        val clipLeft = (scrollX + compoundPaddingLeft).toFloat()
+        val clipRight = (scrollX + width - compoundPaddingRight).toFloat()
+        if (clipRight - clipLeft < cursorWidth) return
+
+        val horizontal = compoundPaddingLeft + textLayout.getPrimaryHorizontal(offset)
+        if (horizontal < clipLeft - cursorWidth || horizontal > clipRight + cursorWidth) return
+        // Keep the full caret visible when the insertion point reaches the edge.
+        val x = horizontal.coerceIn(clipLeft, clipRight - cursorWidth)
 
         val originY = baseline - textLayout.getLineBaseline(0)
         val top = (originY + textLayout.getLineTop(line)).toFloat()
         val bottom = (originY + textLayout.getLineBottom(line)).toFloat()
         val save = canvas.save()
-        canvas.clipRect(clipLeft, extendedPaddingTop.toFloat(), clipRight,
-            (height - extendedPaddingBottom).toFloat())
+        canvas.clipRect(clipLeft, (scrollY + extendedPaddingTop).toFloat(), clipRight,
+            (scrollY + height - extendedPaddingBottom).toFloat())
         canvas.drawRect(x, top, x + cursorWidth, bottom, cursorPaint)
         canvas.restoreToCount(save)
 
