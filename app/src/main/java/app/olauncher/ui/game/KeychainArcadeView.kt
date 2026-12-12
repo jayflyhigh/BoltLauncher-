@@ -33,7 +33,7 @@ internal class KeychainArcadeView(
     private var screen = Screen.TITLE
     private var players = listOf(Player(125f))
     private val fish = mutableListOf<Catch>()
-    private val p = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val p = Paint()
     private val pixelBuffer = Bitmap.createBitmap(240, 400, Bitmap.Config.ARGB_8888)
     private val pixelCanvas = Canvas(pixelBuffer)
     private val pixelPaint = Paint().apply { isFilterBitmap = false; isAntiAlias = false }
@@ -271,22 +271,75 @@ internal class KeychainArcadeView(
         p.style=Paint.Style.STROKE;p.strokeWidth=6f;p.color=Color.WHITE;cv.drawText(s,x,y,p)
         p.style=Paint.Style.FILL;p.color=c(0xffdc302e);cv.drawText(s,x,y,p)
     }
+    private val boatColors = mapOf('K' to 0xff342a42.toInt(),'Y' to 0xffffd65b.toInt(),'O' to 0xffe38c30.toInt(),'B' to 0xff986039.toInt(),'W' to 0xfffff4d7.toInt(),'R' to 0xffcf414d.toInt(),'S' to 0xfff2ae72.toInt(),'G' to 0xff419a60.toInt(),'D' to 0xff256071.toInt(),'H' to 0xffffe7a1.toInt())
     private fun boat(cv:Canvas,x:Float) {
-        cv.save();cv.translate(x,0f)
-        val hull=Path().apply { moveTo(-69f,191f);lineTo(68f,191f);quadTo(54f,214f,24f,216f);lineTo(-36f,216f);quadTo(-62f,212f,-69f,191f);close() }
-        outline(cv,hull,c(0xffffd33b),c(0xffa76b19),2f)
-        rect(cv,-65f,189f,130f,7f,c(0xfffff3a0),3f)
-        for(xx in listOf(-42f,17f)) {
-            oval(cv,xx-8f,157f,25f,36f,c(0xffed522b))
-            oval(cv,xx-9f,137f,24f,27f,c(0xffffce78))
-            oval(cv,xx-13f,133f,31f,9f,c(0xffffdd40))
-            oval(cv,xx-7f,124f,20f,15f,c(0xffffe75c))
-            oval(cv,xx+8f,146f,4f,5f,c(0xff40291c))
-            line(cv,xx+9f,170f,xx+28f,177f,c(0xffffce78),7f)
+        val a=players.firstOrNull { it.x==x }
+        val frame=(elapsed*8).toInt()%8
+        val bob=round(sin(elapsed*2f)*1.2f)*2.5f
+        val hull=sprite("hull",listOf(
+            "....KKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKK....",
+            "..KKHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHKK..",
+            ".KYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYK.",
+            "KYYOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOYYYK",
+            "KYYOYHHHHHHYOOOOOOOOOOOOOOOOOOOOOOOOOOOYYYK.",
+            ".KYOYHHRRHHYOOOOOOOOOOOOOOOOOOOOOOOOOOYYYK..",
+            "..KYYHRWWRHYOOOOOOOOOOOOOOOOOOOOOOOOOYYYK...",
+            "...KYYRWWRHYOOOOOOOOOOOOOOOOOOOOOOOOYYYK....",
+            "....KYYHRRHYOOOOOOOOOOOOOOOOOOOOOOOYYYK.....",
+            ".....KKOOOOOOOOOOOOOOOOOOOOOOOOOOOOKK.......",
+            ".......KKBBBBBBBBBBBBBBBBBBBBBBBBKK.........",
+            ".........KKKKKKKKKKKKKKKKKKKKKKKK..........."),boatColors)
+        val cabin=sprite("cabin",listOf("..KKKKKKKKKKKKKK..",".KYYYYYYYYYYYYYYK.","KHHHHHHHHHHHHHHHHK","KKKKKKKKKKKKKKKKKK","..B..........B....","..B.KKKKKKKK.B....","..B.KDDDDDDK.B....","..B.KDWWDDDK.B....","..B.KDDDDDDK.B....","..B.KKKKKKKK.B....","..BBBBBBBBBBBB...."),boatColors)
+        cv.save();cv.translate(x,bob)
+        blit(cv,cabin,-66f,117f,60f,57f)
+        for(i in 0..1) {
+            val cap=if(i==0)'R' else 'G'
+            val blink=frame==7
+            val happy=a?.flash?.let{it>0f}==true && a.message!="JUNK!"
+            val eyes=if(blink)"SS" else if(i==0)"WK" else "KK"
+            val mouth=if(happy)"KWWK" else if(a?.message=="JUNK!" && a.flash>0f)"SSKK" else "SKKS"
+            val rows=listOf("...KKKKKK.....","..K${cap}${cap}${cap}${cap}${cap}${cap}K....",".K${cap}${cap}${cap}${cap}${cap}${cap}${cap}${cap}KK..","..KSSSSSSSK...","..KSS${eyes}SSK...","..KSS${mouth}SK...","...KSSSSSK....","....KKKKK.....","...K${cap}${cap}${cap}${cap}${cap}K....","..K${cap}${cap}${cap}${cap}${cap}${cap}${cap}K...","..K${cap}${cap}${cap}${cap}${cap}${cap}${cap}K...","..KKKKKKKKK...")
+            val man=sprite("man-$i-$blink-$happy-${a?.message=="JUNK!" && a.flash>0f}",rows,boatColors)
+            val lift=if(happy) (frame%3)*2f else 0f
+            blit(cv,man,-41f+i*39f,139f-lift,43f,53f)
+            val arm=if(a?.held==true||a?.returning==true) (frame%4)*2.5f else 0f
+            line(cv,-13f+i*39f,172f-lift,4f+i*39f,178f-arm-lift,c(0xfff2ae72),7.5f)
         }
-        line(cv,43f,176f,78f,160f,c(0xff80501e),3f)
-        line(cv,78f,160f,0f,211f,c(0xff80501e),2f)
+        blit(cv,hull,-73f,188f,146f,31f)
+        line(cv,42f,176f,70f,151f+(if(a?.caught!=null)8f else 0f),c(0xff342a42),5f)
+        line(cv,42f,174f,70f,149f+(if(a?.caught!=null)8f else 0f),c(0xffe7b85e),2.5f)
+        rect(cv,35f,173f,10f,10f,c(0xff7a8c9b));rect(cv,37f,175f,5f,5f,c(0xfff2e5b0))
+        if(a?.held==true||a?.returning==true)rect(cv,37f+cos(elapsed*15f)*6f,176f+sin(elapsed*15f)*6f,4f,4f,c(0xfff9e2a0))
+        for(i in 0..4)rect(cv,-70f+i*30f,218f+(frame+i)%3*2.5f,15f,2.5f,c(0xffb9f4f6))
         cv.restore()
+    }
+    private fun catchEffect(cv:Canvas,a:Player) {
+        if(a.flash<=0f)return
+        val age=1.4f-a.flash
+        val bonus=a.message.startsWith("JACKPOT")||a.message.startsWith("+10")||a.message.startsWith("2X")
+        val tint=if(a.message.startsWith("2X"))c(0xff91eaff) else c(0xffffdf68)
+        for(i in 0 until if(bonus)20 else 7) {
+            val angle=i*2.39996f
+            val radius=age*(if(bonus)68f else 38f)
+            val xx=a.x+cos(angle)*radius
+            val yy=211f+sin(angle)*radius*.55f-age*20f
+            rect(cv,xx,yy,if(i%3==0)5f else 2.5f,5f,tint)
+        }
+        if(a.message.startsWith("JACKPOT")) {
+            val open=(age*12).toInt().coerceIn(0,7)
+            val chest=itemSprite(Kind.CHEST,0)
+            blit(cv,chest,a.x-27f,205f,54f,36f)
+            if(open>0){
+                rect(cv,a.x-26f,205f-open*2f,52f,10f,c(0xffe5a341))
+                rect(cv,a.x-23f,208f-open*2f,46f,5f,c(0xff92542b))
+                for(i in 0..8)rect(cv,a.x-19f+(i%5)*8f,215f-(i/5)*5f,6f,5f,c(0xffffde67))
+            }
+        }
+        if(a.message.startsWith("+10")) {
+            val t=(age/.65f).coerceIn(0f,1f)
+            rect(cv,a.x+(300f-a.x)*t,210f-120f*t,8f,8f,tint)
+        }
+        text(cv,a.message,a.x.coerceIn(95f,505f),265f-age*16f,if(bonus)23f else 21f,tint)
     }
     private fun sea(cv:Canvas) {
         rect(cv,0f,0f,600f,220f,c(0xff419bdd))
@@ -376,10 +429,11 @@ internal class KeychainArcadeView(
                 p.color=c(0xffdbe8ee);p.style=Paint.Style.STROKE;p.strokeWidth=5f
                 cv.drawArc(a.x-11,hookY(a)-3,a.x+11,hookY(a)+21,0f,180f,false,p);p.style=Paint.Style.FILL
                 a.caught?.let { creature(cv,it,a.x,hookY(a)+10f) }
-                if(a.flash>0)text(cv,a.message,a.x,265f,23f,c(0xffffe558))
+                catchEffect(cv,a)
             }
             fish.forEach { creature(cv,it) }
         } else {
+            boat(cv,125f)
             repeat(12) { i -> creature(cv,Catch(Kind.FISH,i%4,((i*113f+elapsed*(35+i%3*12))%680)-40,1f,i%3,i.toFloat())) }
         }
         gradient(cv,0f,764f,600f,236f,intArrayOf(c(0xff167bbb),c(0xff073566)),0f)
