@@ -34,6 +34,10 @@ internal class KeychainArcadeView(
     private var players = listOf(Player(125f))
     private val fish = mutableListOf<Catch>()
     private val p = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val pixelBuffer = Bitmap.createBitmap(240, 400, Bitmap.Config.ARGB_8888)
+    private val pixelCanvas = Canvas(pixelBuffer)
+    private val pixelPaint = Paint().apply { isFilterBitmap = false; isAntiAlias = false }
+    private val pixelDestination = RectF()
     private val rng = Random.Default
     private var last = 0L
     private var elapsed = 0f
@@ -301,63 +305,77 @@ internal class KeychainArcadeView(
         cv.restore()
     }
     private fun sea(cv:Canvas) {
-        p.shader=LinearGradient(0f,0f,0f,210f,intArrayOf(c(0xff65d9f5),c(0xffe2faff)),null,Shader.TileMode.CLAMP)
-        cv.drawRect(0f,0f,600f,220f,p)
-        p.shader=null
-        oval(cv,470f,34f,74f,74f,c(0xffffe66c))
-        for(i in 0..2) { val x=35f+i*190;oval(cv,x,105f,92f,27f,Color.WHITE);oval(cv,x+23,88f,55f,42f,Color.WHITE) }
-        p.shader=LinearGradient(0f,210f,0f,750f,intArrayOf(c(0xff20d5de),c(0xff149fca),c(0xff187caf),c(0xff398eae)),null,Shader.TileMode.CLAMP)
-        cv.drawRect(0f,210f,600f,760f,p);p.shader=null
-        cv.save();cv.clipRect(0f,210f,600f,750f)
-        repeat(6) { i ->
-            val x=i*120f-40f+sin(elapsed*.6f+i)*20f
-            val ray=Path().apply {moveTo(x,210f);lineTo(x+30f,210f);lineTo(x+150f,750f);lineTo(x+50f,750f);close()}
-            p.shader=LinearGradient(0f,210f,0f,750f,c(0x44fffbd1),c(0x00ffffff),Shader.TileMode.CLAMP);cv.drawPath(ray,p);p.shader=null
+        rect(cv,0f,0f,600f,220f,c(0xff419bdd))
+        for(i in 0..5) rect(cv,0f,65f+i*24,600f,24f,intArrayOf(0xff419bdd.toInt(),0xff50b0ec.toInt(),0xff62c6f3.toInt(),0xff7ed8fa.toInt(),0xffa1e6fa.toInt(),0xffbceefa.toInt())[i])
+        for(i in 0..3) {
+            val x=((i*173f+elapsed*3f)%760)-100
+            rect(cv,x,99f,96f,12f,c(0xffd0eaff));rect(cv,x+12,87f,64f,12f,Color.WHITE)
+            rect(cv,x+28,75f,36f,16f,Color.WHITE);rect(cv,x-12,111f,120f,8f,c(0xffa3d8ed))
         }
-        repeat(2) { j ->
-            val wave=Path().apply { moveTo(0f,210f+j*6f);repeat(12){i->val x=i*50f;quadTo(x+25f,201f+j*6f+sin(elapsed*2+i)*5f,x+50f,210f+j*6f)} }
-            p.style=Paint.Style.STROKE;p.strokeWidth=3f;p.color=c(0x99e5ffff);cv.drawPath(wave,p);p.style=Paint.Style.FILL
+        for(i in 0..3) {
+            val x=395f+i*50;val top=174f-(i%3)*12
+            rect(cv,x,top,62f,218f-top,c(0xff475d91))
+            rect(cv,x,top,62f,8f,c(0xff3c9565))
+            rect(cv,x+8,top+8,12f,218f-top-8,c(0xff6c81ac))
         }
-        repeat(28) { i ->
+        rect(cv,505f,112f,24f,74f,c(0xfff8e8cd))
+        for(i in 0..2)rect(cv,505f,124f+i*22,24f,10f,c(0xffbc414c))
+        rect(cv,499f,101f,36f,11f,c(0xff683b56));rect(cv,509f,91f,16f,10f,c(0xffffd265))
+        val water=intArrayOf(0xff16b9d9.toInt(),0xff159fd1.toInt(),0xff1187c7.toInt(),0xff126bb7.toInt(),0xff1852a0.toInt(),0xff193e83.toInt(),0xff202e69.toInt())
+        for(i in water.indices)rect(cv,0f,210f+i*79,600f,80f,water[i])
+        cv.save();cv.clipRect(0f,210f,600f,764f)
+        for(i in 0..6) {
+            val x=i*100f-60f
+            for(j in 0..25)rect(cv,x+j*4,210f+j*20,20f,20f,c(0x0cafffff))
+        }
+        for(i in 0..19){
+            val x=i*34f+((elapsed*12)%34)
+            rect(cv,x,211f,20f,4f,c(0xffb3f6fc));rect(cv,x+8,219f,28f,4f,c(0xff68dff3))
+        }
+        for(i in 0..15){
+            val yy=240f+i*32
+            val w=12f+(i%4)*12
+            rect(cv,600-w,yy,w,32f,c(0xff39477e));rect(cv,600-w,yy,w,5f,c(0xff7273ad))
+            if(i%3==0)rect(cv,0f,yy,w*.7f,32f,c(0xff35487d))
+        }
+        for(i in 0..9){
+            val x=i*65f-15;val yy=690f+(i%3)*12
+            rect(cv,x,yy+18,72f,60f,c(0xff354b86));rect(cv,x+12,yy,44f,20f,c(0xff4c6098))
+            rect(cv,x+18,yy+4,20f,5f,c(0xff7589bb))
+        }
+        rect(cv,0f,742f,600f,22f,c(0xffac906c));rect(cv,0f,742f,600f,5f,c(0xffe4c58e))
+        for(i in 0..70)rect(cv,(i*83f)%600,750f+(i%3)*4,4f,3f,c(0xff806e68))
+        for(i in 0..18){
+            val x=(i*97f)%600;val h=5+i%6
+            for(j in 0..h){
+                val xx=x+round(sin(elapsed*1.6f+i+j*.32f)*j)*3
+                rect(cv,xx,742f-j*5,6f,6f,if(i%3==0)c(0xffca6aaf) else c(0xff298b76))
+                if(j%2==0)rect(cv,xx+5,742f-j*5,7f,4f,if(i%3==0)c(0xffed92cc) else c(0xff6ed2a0))
+            }
+        }
+        for(i in 0..35){
             val x=(i*83f+sin(elapsed+i)*10)%600;val yy=235f+((i*47f-elapsed*(13+i%4*4))%480+480)%480
-            val d=7f+(i%4)*4
-            oval(cv,x,yy,d,d,c(0x22b9f6ff));p.style=Paint.Style.STROKE;p.strokeWidth=1.4f;p.color=c(0x88b9f6ff);cv.drawOval(x,yy,x+d,yy+d,p);p.style=Paint.Style.FILL
-            oval(cv,x+d*.19f,yy+d*.16f,d*.22f,d*.2f,c(0xbbeeffff))
+            val d=4f+(i%3)*3
+            rect(cv,x,yy,d,3f,c(0x7798e9ff));rect(cv,x-3,yy+3,3f,d,c(0x7798e9ff));rect(cv,x+d,yy+3,3f,d,c(0x4498e9ff));rect(cv,x,yy+d+3,d,3f,c(0x4498e9ff))
         }
-        // Layered slate reef and distant blue vegetation, as in the arcade playfield.
-        repeat(7) { i ->
-            val xx=35f+i*92f
-            val yy=650f+(i%3)*12f
-            val reef=Path().apply {moveTo(xx-65f,yy+58f);lineTo(xx-38f,yy+12f);lineTo(xx-10f,yy-10f);lineTo(xx+25f,yy+4f);lineTo(xx+67f,yy+52f);close()}
-            outline(cv,reef,c(0xff257e9e),c(0xff317d9c),2f)
-            repeat(4) { j -> line(cv,xx-30f+j*13f,yy+23f,xx-12f+j*13f,yy+7f,c(0xff459ab0),2f) }
-        }
-        repeat(8) { i ->
-            val yy=230f+i*61f
-            val cliff=Path().apply {moveTo(600f,yy-22f);lineTo(562f-(i%3)*9f,yy);lineTo(540f-(i%2)*13f,yy+27f);lineTo(573f,yy+52f);lineTo(600f,yy+65f);close()}
-            outline(cv,cliff,c(0xff376c94),c(0xff5286a7),2f)
-            line(cv,565f,yy+11f,596f,yy+3f,c(0xff6da9b8),4f)
-        }
-        val sand=Path().apply {moveTo(0f,721f);cubicTo(140f,680f,180f,750f,320f,716f);quadTo(460f,690f,600f,727f);lineTo(600f,765f);lineTo(0f,765f);close()}
-        p.shader=LinearGradient(0f,700f,0f,765f,c(0xff75c6bc),c(0xff398e9e),Shader.TileMode.CLAMP);cv.drawPath(sand,p);p.shader=null
-        repeat(16) { i ->
-            val x=(i*91f)%600;val h=25f+(i%4)*12f;val sway=sin(elapsed*1.9f+i)*12f
-            val weed=Path().apply {moveTo(x,741f);cubicTo(x-16f,720f,x+18f+sway,741f-h*.7f,x+sway,741f-h);cubicTo(x+28f+sway,741f-h*.6f,x-2f,728f,x+6f,741f);close()}
-            outline(cv,weed,if(i%2==0)c(0xff4ebc63) else c(0xff248b72),c(0xff176d67),1.5f)
-        }
-        repeat(8) { i -> val x=(i*109f)%600;val yy=734f+(i%3)*5f;glossyOval(cv,x-18,yy,36f,15f,c(0xffabb7ae),c(0xff526f74)) }
-        repeat(36) { i -> oval(cv,(i*73f)%600,746f+(i%3)*3f,3f,2f,c(0xff927344)) }
         cv.restore()
-        for(i in 0..3) { text(cv,points[i].toString(),565f,300f+i*110,32f,palette[i]); text(cv,"POINTS",565f,320f+i*110,14f) }
+        for(i in 0..3) {
+            val yy=280f+i*110
+            rect(cv,530f,yy,70f,48f,c(0xff382f45));rect(cv,534f,yy+4,66f,40f,c(0xff89502e))
+            rect(cv,538f,yy+8,62f,4f,c(0xffc58a4b))
+            text(cv,points[i].toString(),565f,yy+25,24f,c(0xffffdb72));text(cv,"POINTS",565f,yy+40,12f,c(0xffffe3a9))
+        }
     }
-    override fun onDraw(cv: Canvas) {
-        super.onDraw(cv)
+    override fun onDraw(output: Canvas) {
+        super.onDraw(output)
+        val cv = pixelCanvas
         val now=SystemClock.uptimeMillis();val dt=if(last==0L) 0f else ((now-last)/1000f).coerceIn(0f,.05f);last=now
         step(dt)
+        output.drawColor(c(0xff082c5b))
         cv.drawColor(c(0xff082c5b))
         scale=min(width/600f,height/1000f);if(scale<=0f)return
         ox=(width-600*scale)/2;oy=(height-1000*scale)/2
-        cv.save();cv.translate(ox,oy);cv.scale(scale,scale);cv.clipRect(0f,0f,600f,1000f)
+        cv.save();cv.scale(.4f,.4f);cv.clipRect(0f,0f,600f,1000f)
         sea(cv)
         gradient(cv,0f,0f,600f,65f,intArrayOf(c(0xff1988c7),c(0xff073c76)),0f)
         rect(cv,0f,60f,600f,5f,c(0xffffc83b))
@@ -415,6 +433,8 @@ internal class KeychainArcadeView(
             }
         }
         cv.restore()
+        pixelDestination.set(ox,oy,ox+600*scale,oy+1000*scale)
+        output.drawBitmap(pixelBuffer,null,pixelDestination,pixelPaint)
         if(screen==Screen.PLAY || screen==Screen.TITLE) postInvalidateOnAnimation()
     }
     override fun performClick(): Boolean { super.performClick(); return true }
