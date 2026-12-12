@@ -296,3 +296,6 @@ internal class KeychainArcadeView(
         invalidate();return true
     }
 }
+
+// Retained for the legacy ThunderGameView source, no longer exposed by the launcher.
+internal val ARCADE_LCD_COLOR = 0xFFB1B7A6.toInt()
