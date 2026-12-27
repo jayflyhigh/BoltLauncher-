@@ -65,11 +65,11 @@ internal class ThemePreviewDrawable(context: Context, private val candidate: Pre
     private val backdrop = LinearGradient(
         0f, 0f, 280f, 152f, 0xFF4C626E.toInt(), 0xFF18212B.toInt(), Shader.TileMode.CLAMP,
     )
-    private val search = icon(context, if (xp) R.drawable.xp_search else R.drawable.dock_search, if (xp) 15 else 20, if (xp) 108 else 113, if (xp) 45 else 40, if (xp) 138 else 133)
+    private val search = icon(context, if (xp) R.drawable.xp_search else R.drawable.dock_search, 20, 113, 40, 133)
         ?.apply { if (!nothingUi && !xp) setTint(secondary) }
-    private val resultIcon = icon(context, if (xp) R.drawable.xp_settings else R.drawable.dock_settings, if (xp) 17 else 22, if (xp) 17 else 22, if (xp) 46 else 41, if (xp) 46 else 41)
+    private val resultIcon = icon(context, if (xp) R.drawable.xp_settings else R.drawable.dock_settings, 22, 22, 41, 41)
         ?.apply { if (!nothingUi && !xp) setTint(text) }
-    private val matchIcon = icon(context, if (xp) R.drawable.xp_settings else R.drawable.dock_settings, if (xp) 17 else 22, if (xp) 61 else 66, if (xp) 46 else 41, if (xp) 90 else 85)
+    private val matchIcon = icon(context, if (xp) R.drawable.xp_settings else R.drawable.dock_settings, 22, 66, 41, 85)
         ?.apply { if (!nothingUi && !xp) setTint(selectedText) }
     private val enterArrow = Path().apply {
         moveTo(256f, 71f)
@@ -95,7 +95,7 @@ internal class ThemePreviewDrawable(context: Context, private val candidate: Pre
             Prefs.LauncherTheme.WINDOWS_XP -> R.drawable.xp_web
             else -> R.drawable.dock_web
         },
-        if (xp) 196 else 201, if (xp) 108 else 112, if (xp) 226 else 222, if (xp) 138 else 133,
+        201, 112, 222, 133,
     ).apply {
         if (!nothingUi && candidate != Prefs.LauncherTheme.MATERIAL_EXPRESSIVE && candidate != Prefs.LauncherTheme.NEO_BRUTALISM && candidate != Prefs.LauncherTheme.BLOCKBUSTER && candidate != Prefs.LauncherTheme.LIQUID_GLASS && candidate != Prefs.LauncherTheme.WINDOWS_XP) {
             this?.setTint(wallpaper?.accent ?: color(R.attr.boltResultActionColor))
@@ -109,7 +109,7 @@ internal class ThemePreviewDrawable(context: Context, private val candidate: Pre
             Prefs.LauncherTheme.WINDOWS_XP -> R.drawable.xp_lightning
             else -> R.drawable.bolt_search_lightning
         },
-        if (xp) 230 else 235, 109, if (xp) 269 else 262, 136,
+        235, 109, 262, 136,
     ).apply {
         val tint = when (candidate) {
             Prefs.LauncherTheme.DEFAULT, Prefs.LauncherTheme.WALLPAPER -> wallpaper?.accent ?: Color.WHITE

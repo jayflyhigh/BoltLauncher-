@@ -444,8 +444,6 @@ class AppDrawerFragment : BaseFragment() {
     }
 
     private fun ImageView.fitDockIcon(defaultIcon: Int) {
-        // XP icons carry their own larger intrinsic size and padding.
-        if (windowsXpTheme) return
         if (prefs.launcherTheme == Prefs.LauncherTheme.NOTHING_UI || prefs.launcherTheme == Prefs.LauncherTheme.BLOCKBUSTER || prefs.launcherTheme == Prefs.LauncherTheme.NEO_BRUTALISM || prefs.launcherTheme == Prefs.LauncherTheme.MATERIAL_EXPRESSIVE) {
             val inset = (2f * resources.displayMetrics.density).toInt()
             setPadding(inset, inset, inset, inset)
@@ -508,12 +506,12 @@ class AppDrawerFragment : BaseFragment() {
             binding.contactMessage.setThemeTileIcon(R.drawable.contact_message, compact = true)
             binding.contactWhatsapp.setThemeTileIcon(R.drawable.contact_whatsapp, compact = true)
         } else if (windowsXpTheme) {
-            binding.dockBolt.setXpIcon(R.drawable.xp_lightning, startButton = true)
+            binding.dockBolt.setXpIcon(R.drawable.xp_lightning)
             binding.dockSearchDestinations.setXpIcon(R.drawable.xp_search)
-            binding.dockWeb.setXpIcon(R.drawable.xp_web, compact = true)
-            binding.contactCall.setXpIcon(R.drawable.xp_phone, compact = true)
-            binding.contactMessage.setXpIcon(R.drawable.xp_message, compact = true)
-            binding.contactWhatsapp.setXpIcon(R.drawable.xp_whatsapp, compact = true)
+            binding.dockWeb.setXpIcon(R.drawable.xp_web)
+            binding.contactCall.setXpIcon(R.drawable.xp_phone)
+            binding.contactMessage.setXpIcon(R.drawable.xp_message)
+            binding.contactWhatsapp.setXpIcon(R.drawable.xp_whatsapp)
         } else {
             val tint = ColorStateList.valueOf(when {
                 wallpaperColorsActive -> thunderDockColor
@@ -552,7 +550,7 @@ class AppDrawerFragment : BaseFragment() {
         } else if (paperNotebook) {
             binding.dockWebDivider.setBackgroundColor(dockGraphite)
         }
-        if (!windowsXpTheme) dockIcons.forEachIndexed { index, (button, reference) ->
+        dockIcons.forEachIndexed { index, (button, reference) ->
             val padding = defaultPaddings[index]
             button.setPaddingRelative(padding.left, padding.top, padding.right, padding.bottom)
             button.fitDockIcon(reference)
@@ -1401,13 +1399,11 @@ class AppDrawerFragment : BaseFragment() {
         val padding = Rect(web.paddingStart, web.paddingTop, web.paddingEnd, web.paddingBottom)
         when {
             liquidGlass || usesThemeTileIcons -> web.setThemeTileIcon(icon, compact = true)
-            windowsXpTheme -> web.setXpIcon(icon, compact = true)
+            windowsXpTheme -> web.setXpIcon(icon)
             else -> web.setImageResource(icon)
         }
-        if (!windowsXpTheme) {
-            web.setPaddingRelative(padding.left, padding.top, padding.right, padding.bottom)
-            web.fitDockIcon(R.drawable.dock_web)
-        }
+        web.setPaddingRelative(padding.left, padding.top, padding.right, padding.bottom)
+        web.fitDockIcon(R.drawable.dock_web)
     }
 
     private fun openWebSearch(query: String, searchTerms: String = query.trim()) {
@@ -2040,7 +2036,6 @@ class AppDrawerFragment : BaseFragment() {
             val iconTint = wallpaperColors?.let { ColorStateList.valueOf(it.accent) } ?: tint
             menuRows.forEach { tintCompoundDrawables(it, iconTint) }
         }
-        if (prefs.launcherTheme == Prefs.LauncherTheme.WINDOWS_XP) return
         menuRows.forEachIndexed { index, row ->
             val icons = row.compoundDrawablesRelative
             val defaults = defaultMenuIcons[index]

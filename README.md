@@ -119,7 +119,7 @@ The same search in each theme, captured in Bolt Launcher.
 | --- | --- | --- |
 | <img src="docs/screenshots/themes/frosted-glass.webp" width="240" alt="Bolt Launcher regular search in the Frosted Glass theme"> | <img src="docs/screenshots/themes/liquid-glass.webp" width="240" alt="Bolt Launcher regular search in the Liquid Glass theme"> | <img src="docs/screenshots/themes/paper-notebook.webp" width="240" alt="Bolt Launcher regular search in the Paper Notebook theme"> |
 
-Windows XP now uses a larger, remastered full-color icon set with a green Start-inspired Thunder button.
+Windows XP now uses a remastered full-color icon set matching Default's icon sizes with a green Start-inspired Thunder button.
 
 ## Build from source
 
