@@ -26,7 +26,6 @@ internal object ThemeStartup {
         LauncherTheme.BLOCKBUSTER -> Profile(intArrayOf(48,55,58,65),9,y=24f,sy=.38f)
         LauncherTheme.PAPER_NOTEBOOK -> Profile(intArrayOf(60,67,69,74),11,y=0f,sx=.32f)
         LauncherTheme.NOTHING_UI -> Profile(intArrayOf(60,72,67,79),14,y=10f,sx=.96f,sy=.92f)
-        LauncherTheme.WINDOWS_XP -> Profile(intArrayOf(65,69,72,77),16,y=24f,sy=.45f)
         LauncherTheme.WII_U -> Profile(intArrayOf(67,71,74,79),17,y=0f,sx=.75f,sy=.75f,spring=2f)
     }
     fun prepare(view: View, theme: LauncherTheme) {

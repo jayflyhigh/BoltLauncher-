@@ -25,7 +25,6 @@ internal class ThemePreviewDrawable(context: Context, private val candidate: Pre
     var transparency: Int = 0
         set(value) { field = value.coerceIn(0, 100); invalidateSelf() }
     var showBackdrop = true
-    private val xp = candidate == Prefs.LauncherTheme.WINDOWS_XP
     private val nothingUi = candidate == Prefs.LauncherTheme.NOTHING_UI
     private val prefs = Prefs(context)
     private val theme = context.resources.newTheme().apply {
@@ -65,12 +64,12 @@ internal class ThemePreviewDrawable(context: Context, private val candidate: Pre
     private val backdrop = LinearGradient(
         0f, 0f, 280f, 152f, 0xFF4C626E.toInt(), 0xFF18212B.toInt(), Shader.TileMode.CLAMP,
     )
-    private val search = icon(context, if (xp) R.drawable.xp_search else R.drawable.dock_search, 20, 113, 40, 133)
-        ?.apply { if (!nothingUi && !xp) setTint(secondary) }
-    private val resultIcon = icon(context, if (xp) R.drawable.xp_settings else R.drawable.dock_settings, 22, 22, 41, 41)
-        ?.apply { if (!nothingUi && !xp) setTint(text) }
-    private val matchIcon = icon(context, if (xp) R.drawable.xp_settings else R.drawable.dock_settings, 22, 66, 41, 85)
-        ?.apply { if (!nothingUi && !xp) setTint(selectedText) }
+    private val search = icon(context, R.drawable.dock_search, 20, 113, 40, 133)
+        ?.apply { if (!nothingUi) setTint(secondary) }
+    private val resultIcon = icon(context, R.drawable.dock_settings, 22, 22, 41, 41)
+        ?.apply { if (!nothingUi) setTint(text) }
+    private val matchIcon = icon(context, R.drawable.dock_settings, 22, 66, 41, 85)
+        ?.apply { if (!nothingUi) setTint(selectedText) }
     private val enterArrow = Path().apply {
         moveTo(256f, 71f)
         lineTo(256f, 79f)
@@ -92,12 +91,11 @@ internal class ThemePreviewDrawable(context: Context, private val candidate: Pre
         context,
         when (candidate) {
             Prefs.LauncherTheme.LIQUID_GLASS -> R.drawable.liquid_glass_web
-            Prefs.LauncherTheme.WINDOWS_XP -> R.drawable.xp_web
             else -> R.drawable.dock_web
         },
         201, 112, 222, 133,
     ).apply {
-        if (!nothingUi && candidate != Prefs.LauncherTheme.MATERIAL_EXPRESSIVE && candidate != Prefs.LauncherTheme.NEO_BRUTALISM && candidate != Prefs.LauncherTheme.BLOCKBUSTER && candidate != Prefs.LauncherTheme.LIQUID_GLASS && candidate != Prefs.LauncherTheme.WINDOWS_XP) {
+        if (!nothingUi && candidate != Prefs.LauncherTheme.MATERIAL_EXPRESSIVE && candidate != Prefs.LauncherTheme.NEO_BRUTALISM && candidate != Prefs.LauncherTheme.BLOCKBUSTER && candidate != Prefs.LauncherTheme.LIQUID_GLASS) {
             this?.setTint(wallpaper?.accent ?: color(R.attr.boltResultActionColor))
         }
     }
@@ -106,7 +104,6 @@ internal class ThemePreviewDrawable(context: Context, private val candidate: Pre
         when (candidate) {
             Prefs.LauncherTheme.COZY_QUEST -> R.drawable.bolt_cozy_lightning
             Prefs.LauncherTheme.LIQUID_GLASS -> R.drawable.liquid_glass_bolt
-            Prefs.LauncherTheme.WINDOWS_XP -> R.drawable.xp_lightning
             else -> R.drawable.bolt_search_lightning
         },
         235, 109, 262, 136,

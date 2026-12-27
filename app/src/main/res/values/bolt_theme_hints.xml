@@ -34,11 +34,6 @@
     <string name="bolt_hint_smoke_destination" translatable="false">Look inside an app…</string>
     <string name="bolt_hint_smoke_thunder" translatable="false">Launch through the haze…</string>
     <string name="bolt_hint_smoke_rename" translatable="false">Set a new name</string>
-    <string name="bolt_hint_xp_home" translatable="false">Start a search…</string>
-    <string name="bolt_hint_xp_regular" translatable="false">Find programs or contacts…</string>
-    <string name="bolt_hint_xp_destination" translatable="false">Search in a program…</string>
-    <string name="bolt_hint_xp_thunder" translatable="false">Run a program…</string>
-    <string name="bolt_hint_xp_rename" translatable="false">Rename this program</string>
     <string name="bolt_hint_wii_home" translatable="false">Find a channel…</string>
     <string name="bolt_hint_wii_regular" translatable="false">Find channels or contacts…</string>
     <string name="bolt_hint_wii_destination" translatable="false">Search inside a channel…</string>

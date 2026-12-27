@@ -223,7 +223,6 @@ class Prefs(context: Context) {
         BLOCKBUSTER("blockbuster", R.string.bolt_blockbuster, R.style.BlockbusterOverlay),
         PAPER_NOTEBOOK("paper_notebook", R.string.bolt_paper_notebook, R.style.PaperNotebookOverlay),
         NOTHING_UI("nothing_ui", R.string.bolt_nothing_ui, R.style.NothingUiOverlay),
-        WINDOWS_XP("windows_xp", R.string.bolt_windows_xp, R.style.WindowsXpOverlay),
         WII_U("wii_u", R.string.bolt_wii_u, R.style.WiiUOverlay);
 
         companion object {

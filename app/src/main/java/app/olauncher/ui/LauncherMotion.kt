@@ -94,10 +94,6 @@ internal object LauncherMotion {
                     play(slide(0f, 10f), 240L, curve)
                     play(fade(0.18f), 155L, LinearInterpolator())
                 }
-                LauncherTheme.WINDOWS_XP -> {
-                    play(scale(1f, 0.45f, pivotY = 1f), 220L, DecelerateInterpolator())
-                    play(slide(0f, 24f), 220L, DecelerateInterpolator())
-                }
                 LauncherTheme.WII_U -> {
                     play(scale(0.75f, 0.75f), 310L, OvershootInterpolator(2.4f))
                     play(fade(0.65f), 140L)

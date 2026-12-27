@@ -145,18 +145,6 @@ internal fun TextView.styleAliasBadge(color: Int, usesPresetColor: Boolean = fal
                 setStroke(stroke, ColorUtils.blendARGB(rim, color, 0.35f))
             }
         }
-        Prefs.LauncherTheme.WINDOWS_XP -> {
-            background = GradientDrawable(
-                GradientDrawable.Orientation.TOP_BOTTOM,
-                intArrayOf(
-                    ColorUtils.blendARGB(color, 0xFF244C8A.toInt(), 0.86f),
-                    ColorUtils.blendARGB(color, 0xFF101D33.toInt(), 0.86f),
-                ),
-            ).apply {
-                cornerRadius = 5f * density
-                setStroke(stroke, ColorUtils.blendARGB(color, 0xFF244C8A.toInt(), 0.55f))
-            }
-        }
         Prefs.LauncherTheme.WII_U -> {
             background = GradientDrawable(
                 GradientDrawable.Orientation.TOP_BOTTOM,

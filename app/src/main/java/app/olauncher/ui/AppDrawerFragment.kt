@@ -262,7 +262,6 @@ class AppDrawerFragment : BaseFragment() {
     private var wallpaperColorsActive = false
     private var cozyQuest = false
     private var dockGraphite = Color.BLACK
-    private var windowsXpTheme = false
     private var usesThemeTileIcons = false
     private var liquidGlass = false
     private var thunderDockColor = 0
@@ -472,7 +471,6 @@ class AppDrawerFragment : BaseFragment() {
         cozyQuest = prefs.launcherTheme == Prefs.LauncherTheme.COZY_QUEST
         paperNotebook = prefs.launcherTheme == Prefs.LauncherTheme.PAPER_NOTEBOOK
         dockGraphite = requireContext().getColorFromAttr(R.attr.boltResultTextColor)
-        windowsXpTheme = prefs.launcherTheme == Prefs.LauncherTheme.WINDOWS_XP
         liquidGlass = prefs.launcherTheme == Prefs.LauncherTheme.LIQUID_GLASS
         usesThemeTileIcons = when (prefs.launcherTheme) {
             Prefs.LauncherTheme.NOTHING_UI, Prefs.LauncherTheme.MATERIAL_EXPRESSIVE, Prefs.LauncherTheme.NEO_BRUTALISM, Prefs.LauncherTheme.BLOCKBUSTER, Prefs.LauncherTheme.PALM_PILOT, Prefs.LauncherTheme.WII_U -> true
@@ -505,13 +503,6 @@ class AppDrawerFragment : BaseFragment() {
             binding.contactCall.setThemeTileIcon(R.drawable.contact_call, compact = true)
             binding.contactMessage.setThemeTileIcon(R.drawable.contact_message, compact = true)
             binding.contactWhatsapp.setThemeTileIcon(R.drawable.contact_whatsapp, compact = true)
-        } else if (windowsXpTheme) {
-            binding.dockBolt.setXpIcon(R.drawable.xp_lightning)
-            binding.dockSearchDestinations.setXpIcon(R.drawable.xp_search)
-            binding.dockWeb.setXpIcon(R.drawable.xp_web)
-            binding.contactCall.setXpIcon(R.drawable.xp_phone)
-            binding.contactMessage.setXpIcon(R.drawable.xp_message)
-            binding.contactWhatsapp.setXpIcon(R.drawable.xp_whatsapp)
         } else {
             val tint = ColorStateList.valueOf(when {
                 wallpaperColorsActive -> thunderDockColor
@@ -1081,7 +1072,7 @@ class AppDrawerFragment : BaseFragment() {
                 binding.dockWeb.imageTintList = tint
                 binding.dockSearchDestinations.imageTintList = tint
             }
-            if (!windowsXpTheme && !usesThemeTileIcons && !liquidGlass) {
+            if (!usesThemeTileIcons && !liquidGlass) {
                 bolt.imageTintList = ColorStateList.valueOf(if (lightDock) Color.BLACK else thunderDockColor)
             }
         }
@@ -1377,7 +1368,6 @@ class AppDrawerFragment : BaseFragment() {
         val icon = when {
             calculator -> when (prefs.launcherTheme) {
                 Prefs.LauncherTheme.FROSTED_GLASS -> R.drawable.bolt_frosted_calculator
-                Prefs.LauncherTheme.WINDOWS_XP -> R.drawable.xp_calculator
                 Prefs.LauncherTheme.COZY_QUEST -> R.drawable.bolt_cozy_calculator
                 Prefs.LauncherTheme.PALM_PILOT -> R.drawable.bolt_eink_calculator
                 Prefs.LauncherTheme.PAPER_NOTEBOOK -> R.drawable.bolt_notebook_calculator
@@ -1385,21 +1375,18 @@ class AppDrawerFragment : BaseFragment() {
             }
             weather -> when (prefs.launcherTheme) {
                 Prefs.LauncherTheme.FROSTED_GLASS -> R.drawable.bolt_frosted_weather
-                Prefs.LauncherTheme.WINDOWS_XP -> R.drawable.xp_weather
                 Prefs.LauncherTheme.COZY_QUEST -> R.drawable.bolt_cozy_weather
                 Prefs.LauncherTheme.PALM_PILOT -> R.drawable.bolt_eink_weather
                 Prefs.LauncherTheme.PAPER_NOTEBOOK -> R.drawable.bolt_notebook_weather
                 else -> R.drawable.dock_weather
             }
             liquidGlass -> R.drawable.liquid_glass_web
-            windowsXpTheme -> R.drawable.xp_web
             cozyQuest -> R.drawable.bolt_cozy_web
             else -> R.drawable.dock_web
         }
         val padding = Rect(web.paddingStart, web.paddingTop, web.paddingEnd, web.paddingBottom)
         when {
             liquidGlass || usesThemeTileIcons -> web.setThemeTileIcon(icon, compact = true)
-            windowsXpTheme -> web.setXpIcon(icon)
             else -> web.setImageResource(icon)
         }
         web.setPaddingRelative(padding.left, padding.top, padding.right, padding.bottom)
@@ -2012,15 +1999,6 @@ class AppDrawerFragment : BaseFragment() {
             listOf(menu.appearance, menu.launcherSettings, menu.systemSettings, menu.launcherTheme, menu.setWallpaper, menu.powerMenu).forEach {
                 it.setBackgroundResource(R.drawable.bolt_result_press)
             }
-        } else if (prefs.launcherTheme == Prefs.LauncherTheme.WINDOWS_XP) {
-            menu.appearance.setXpIcon(R.drawable.xp_theme)
-            menu.launcherSettings.setXpIcon(R.drawable.xp_settings)
-            menu.systemSettings.setXpIcon(R.drawable.xp_computer)
-            menu.launcherTheme.setXpIcon(R.drawable.xp_theme)
-            menu.transparency.setXpIcon(R.drawable.xp_transparency)
-            menu.scanWallpaper.setXpIcon(R.drawable.xp_wallpaper)
-            menu.setWallpaper.setXpIcon(R.drawable.xp_wallpaper)
-            menu.powerMenu.setXpIcon(R.drawable.xp_power)
         } else if (usesThemeTileIcons) {
             menu.appearance.setThemeTileIcon(R.drawable.bolt_frosted_glass_icon)
             menu.launcherSettings.setThemeTileIcon(R.drawable.dock_settings)

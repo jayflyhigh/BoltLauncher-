@@ -516,13 +516,6 @@ class AppDrawerAdapter(
                         searchAppInfo.setCozyActionIcon(R.drawable.bolt_cozy_info)
                         searchUninstall.setCozyActionIcon(R.drawable.bolt_cozy_delete)
                     }
-                    Prefs.LauncherTheme.WINDOWS_XP -> {
-                        searchRename.setXpIcon(R.drawable.xp_rename)
-                        searchPlayStore.setXpIcon(R.drawable.xp_store)
-                        searchAddAlias.setXpIcon(R.drawable.xp_alias)
-                        searchAppInfo.setXpIcon(R.drawable.xp_info)
-                        searchUninstall.setXpIcon(R.drawable.xp_delete)
-                    }
                     Prefs.LauncherTheme.PALM_PILOT, Prefs.LauncherTheme.LIQUID_GLASS, Prefs.LauncherTheme.WII_U,
                     Prefs.LauncherTheme.NOTHING_UI, Prefs.LauncherTheme.MATERIAL_EXPRESSIVE, Prefs.LauncherTheme.NEO_BRUTALISM, Prefs.LauncherTheme.BLOCKBUSTER -> {
                         searchRename.setAppActionTileIcon(R.drawable.ic_rename)

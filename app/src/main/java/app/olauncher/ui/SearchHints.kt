@@ -47,13 +47,6 @@ internal data class SearchHints(
                 R.string.bolt_hint_notebook_thunder,
                 R.string.bolt_hint_notebook_rename,
             )
-            Prefs.LauncherTheme.WINDOWS_XP -> SearchHints(
-                R.string.bolt_hint_xp_home,
-                R.string.bolt_hint_xp_regular,
-                R.string.bolt_hint_xp_destination,
-                R.string.bolt_hint_xp_thunder,
-                R.string.bolt_hint_xp_rename,
-            )
             Prefs.LauncherTheme.WII_U -> SearchHints(
                 R.string.bolt_hint_wii_home,
                 R.string.bolt_hint_wii_regular,
