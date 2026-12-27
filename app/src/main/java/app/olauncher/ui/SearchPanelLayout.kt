@@ -52,15 +52,12 @@ class SearchPanelLayout(context: Context, attrs: AttributeSet?) : FrameLayout(co
     private var dockHighlightHeight = 0
     private val dockGap = resources.getDimensionPixelSize(R.dimen.bolt_result_dock_gap)
     private val rowInset = resources.getDimensionPixelSize(R.dimen.bolt_search_results_inset)
-    private val windows95 = themePrefs.launcherTheme == app.olauncher.data.Prefs.LauncherTheme.WINDOWS_95
     private val neoBrutalism = themePrefs.launcherTheme == app.olauncher.data.Prefs.LauncherTheme.NEO_BRUTALISM
     private val stroke = resources.displayMetrics.density * (if (neoBrutalism) 2f else 1f)
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val glassReflection = context.getColorFromAttr(R.attr.boltGlassReflectionColor)
     private val paperNotebook = app.olauncher.data.Prefs(context).launcherTheme ==
         app.olauncher.data.Prefs.LauncherTheme.PAPER_NOTEBOOK
-    private val eInk = app.olauncher.data.Prefs(context).launcherTheme ==
-        app.olauncher.data.Prefs.LauncherTheme.E_INK
     private val dockEdge = if (context.getColorFromAttr(R.attr.boltSmokedControlColor) != 0) {
         context.getColorFromAttr(R.attr.boltGlassTopEdgeColor)
     } else {
@@ -217,15 +214,12 @@ class SearchPanelLayout(context: Context, attrs: AttributeSet?) : FrameLayout(co
         visibleHeight = start
         animator = ValueAnimator.ofFloat(start, target).apply {
             duration = when (themePrefs.launcherTheme) {
-                app.olauncher.data.Prefs.LauncherTheme.IOS_SPOTLIGHT -> 290L
                 app.olauncher.data.Prefs.LauncherTheme.NOTHING_UI -> 240L
                 app.olauncher.data.Prefs.LauncherTheme.NEO_BRUTALISM -> 150L
                 app.olauncher.data.Prefs.LauncherTheme.MATERIAL_EXPRESSIVE -> 320L
-                app.olauncher.data.Prefs.LauncherTheme.OCARINA -> 280L
                 else -> LauncherMotion.MODE_DURATION
             }
             interpolator = when (themePrefs.launcherTheme) {
-                app.olauncher.data.Prefs.LauncherTheme.IOS_SPOTLIGHT -> android.view.animation.PathInterpolator(0.18f, 0.85f, 0.25f, 1f)
                 app.olauncher.data.Prefs.LauncherTheme.NOTHING_UI -> android.view.animation.PathInterpolator(0.22f, 0f, 0.12f, 1f)
                 app.olauncher.data.Prefs.LauncherTheme.NEO_BRUTALISM -> android.view.animation.DecelerateInterpolator(2f)
                 app.olauncher.data.Prefs.LauncherTheme.MATERIAL_EXPRESSIVE -> android.view.animation.PathInterpolator(0.16f, 0.7f, 0.15f, 1f)
@@ -281,11 +275,11 @@ class SearchPanelLayout(context: Context, attrs: AttributeSet?) : FrameLayout(co
         }
         drawGlassSheen(canvas, dockTop, height.toFloat(), dividerAlpha)
         // In Thunder mode the transition from charcoal to yellow already separates the bar.
-        if ((eInk || paperNotebook || dividerAlpha > 0) && (resultsHeight > 0 || statusInPanel)) {
+        if ((paperNotebook || dividerAlpha > 0) && (resultsHeight > 0 || statusInPanel)) {
             paint.color = if (paperNotebook) {
                 androidx.core.graphics.ColorUtils.blendARGB(dockEdge, Color.BLACK, 1f - dividerAlpha / 255f)
             } else dockEdge
-            if (!paperNotebook && !eInk) paint.alpha = paint.alpha * dividerAlpha / 255
+            if (!paperNotebook) paint.alpha = paint.alpha * dividerAlpha / 255
             canvas.drawRect(rowInset.toFloat(), dockTop, (width - rowInset).toFloat(), dockTop + stroke, paint)
         }
         if (surfaceLayer != -1) canvas.restoreToCount(surfaceLayer)
@@ -303,16 +297,7 @@ class SearchPanelLayout(context: Context, attrs: AttributeSet?) : FrameLayout(co
         paint.alpha = paint.alpha * surfaceOpacity / 255
         paint.style = Paint.Style.STROKE
         paint.strokeWidth = stroke
-        if (windows95) {
-            paint.color = Color.WHITE
-            paint.alpha = surfaceOpacity
-            canvas.drawLine(edgeBounds.left, edgeBounds.top, edgeBounds.right, edgeBounds.top, paint)
-            canvas.drawLine(edgeBounds.left, edgeBounds.top, edgeBounds.left, edgeBounds.bottom, paint)
-            paint.color = Color.DKGRAY
-            paint.alpha = surfaceOpacity
-            canvas.drawLine(edgeBounds.left, edgeBounds.bottom, edgeBounds.right, edgeBounds.bottom, paint)
-            canvas.drawLine(edgeBounds.right, edgeBounds.top, edgeBounds.right, edgeBounds.bottom, paint)
-        } else if (glassEdge == null) {
+        if (glassEdge == null) {
             canvas.drawRoundRect(edgeBounds, (radius - stroke / 2f).coerceAtLeast(0f), (radius - stroke / 2f).coerceAtLeast(0f), paint)
         } else {
             // Draw in panel-local coordinates so the bright rim tracks its top edge.

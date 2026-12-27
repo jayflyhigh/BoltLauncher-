@@ -25,10 +25,8 @@ internal class ThemePreviewDrawable(context: Context, private val candidate: Pre
     var transparency: Int = 0
         set(value) { field = value.coerceIn(0, 100); invalidateSelf() }
     var showBackdrop = true
-    private val iosSpotlight = candidate == Prefs.LauncherTheme.IOS_SPOTLIGHT
+    private val xp = candidate == Prefs.LauncherTheme.WINDOWS_XP
     private val nothingUi = candidate == Prefs.LauncherTheme.NOTHING_UI
-    private val windows95 = candidate == Prefs.LauncherTheme.WINDOWS_95
-    private val isOcarinaPreview = candidate == Prefs.LauncherTheme.OCARINA
     private val prefs = Prefs(context)
     private val theme = context.resources.newTheme().apply {
         applyStyle(R.style.AppTheme, true)
@@ -67,12 +65,12 @@ internal class ThemePreviewDrawable(context: Context, private val candidate: Pre
     private val backdrop = LinearGradient(
         0f, 0f, 280f, 152f, 0xFF4C626E.toInt(), 0xFF18212B.toInt(), Shader.TileMode.CLAMP,
     )
-    private val search = icon(context, R.drawable.dock_search, 20, 113, 40, 133)
-        ?.apply { if (!iosSpotlight && !nothingUi && !windows95) setTint(secondary) }
-    private val resultIcon = icon(context, R.drawable.dock_settings, 22, 22, 41, 41)
-        ?.apply { if (!iosSpotlight && !nothingUi && !windows95) setTint(text) }
-    private val matchIcon = icon(context, R.drawable.dock_settings, 22, 66, 41, 85)
-        ?.apply { if (!iosSpotlight && !nothingUi && !windows95) setTint(selectedText) }
+    private val search = icon(context, if (xp) R.drawable.xp_search else R.drawable.dock_search, if (xp) 15 else 20, if (xp) 108 else 113, if (xp) 45 else 40, if (xp) 138 else 133)
+        ?.apply { if (!nothingUi && !xp) setTint(secondary) }
+    private val resultIcon = icon(context, if (xp) R.drawable.xp_settings else R.drawable.dock_settings, if (xp) 17 else 22, if (xp) 17 else 22, if (xp) 46 else 41, if (xp) 46 else 41)
+        ?.apply { if (!nothingUi && !xp) setTint(text) }
+    private val matchIcon = icon(context, if (xp) R.drawable.xp_settings else R.drawable.dock_settings, if (xp) 17 else 22, if (xp) 61 else 66, if (xp) 46 else 41, if (xp) 90 else 85)
+        ?.apply { if (!nothingUi && !xp) setTint(selectedText) }
     private val enterArrow = Path().apply {
         moveTo(256f, 71f)
         lineTo(256f, 79f)
@@ -83,7 +81,6 @@ internal class ThemePreviewDrawable(context: Context, private val candidate: Pre
     }
     private val paperRule = ContextCompat.getColor(context, R.color.bolt_notebook_rule)
     private val palmPilot = candidate == Prefs.LauncherTheme.PALM_PILOT
-    private val ocarina = candidate == Prefs.LauncherTheme.OCARINA
     private val paperNotebook = candidate == Prefs.LauncherTheme.PAPER_NOTEBOOK
     private val orchard = if (candidate == Prefs.LauncherTheme.COZY_QUEST) {
         ContextCompat.getDrawable(context, R.drawable.bolt_cozy_orchard)?.apply { setBounds(0, 0, 280, 152) }
@@ -98,9 +95,9 @@ internal class ThemePreviewDrawable(context: Context, private val candidate: Pre
             Prefs.LauncherTheme.WINDOWS_XP -> R.drawable.xp_web
             else -> R.drawable.dock_web
         },
-        201, 112, 222, 133,
+        if (xp) 196 else 201, if (xp) 108 else 112, if (xp) 226 else 222, if (xp) 138 else 133,
     ).apply {
-        if (!iosSpotlight && !nothingUi && !windows95 && candidate != Prefs.LauncherTheme.MATERIAL_EXPRESSIVE && candidate != Prefs.LauncherTheme.NEO_BRUTALISM && candidate != Prefs.LauncherTheme.BLOCKBUSTER && candidate != Prefs.LauncherTheme.LIQUID_GLASS && candidate != Prefs.LauncherTheme.WINDOWS_XP) {
+        if (!nothingUi && candidate != Prefs.LauncherTheme.MATERIAL_EXPRESSIVE && candidate != Prefs.LauncherTheme.NEO_BRUTALISM && candidate != Prefs.LauncherTheme.BLOCKBUSTER && candidate != Prefs.LauncherTheme.LIQUID_GLASS && candidate != Prefs.LauncherTheme.WINDOWS_XP) {
             this?.setTint(wallpaper?.accent ?: color(R.attr.boltResultActionColor))
         }
     }
@@ -108,18 +105,15 @@ internal class ThemePreviewDrawable(context: Context, private val candidate: Pre
         context,
         when (candidate) {
             Prefs.LauncherTheme.COZY_QUEST -> R.drawable.bolt_cozy_lightning
-            Prefs.LauncherTheme.E_INK -> R.drawable.bolt_eink_lightning
             Prefs.LauncherTheme.LIQUID_GLASS -> R.drawable.liquid_glass_bolt
-            Prefs.LauncherTheme.SEATTLE_SEAHAWKS -> R.drawable.seahawks_logo
-            Prefs.LauncherTheme.OCARINA -> R.drawable.bolt_search_lightning
             Prefs.LauncherTheme.WINDOWS_XP -> R.drawable.xp_lightning
             else -> R.drawable.bolt_search_lightning
         },
-        235, 109, 262, 136,
+        if (xp) 230 else 235, 109, if (xp) 269 else 262, 136,
     ).apply {
         val tint = when (candidate) {
             Prefs.LauncherTheme.DEFAULT, Prefs.LauncherTheme.WALLPAPER -> wallpaper?.accent ?: Color.WHITE
-            Prefs.LauncherTheme.E_INK, Prefs.LauncherTheme.PALM_PILOT, Prefs.LauncherTheme.PAPER_NOTEBOOK, Prefs.LauncherTheme.OCARINA -> text
+            Prefs.LauncherTheme.PALM_PILOT, Prefs.LauncherTheme.PAPER_NOTEBOOK -> text
             Prefs.LauncherTheme.WII_U -> color(R.attr.boltIconTileGlyphColor)
             else -> null
         }
@@ -155,11 +149,11 @@ internal class ThemePreviewDrawable(context: Context, private val candidate: Pre
             paint.color = paperRule
             for (y in 16..96 step 10) canvas.drawLine(8f, y.toFloat(), 272f, y.toFloat(), paint)
         }
-        fill(canvas, 10f, 14f, 270f, 49f, if (windows95) 0f else if (palmPilot) 2f else 9f, row, rowFill, surface = true)
+        fill(canvas, 10f, 14f, 270f, 49f, if (palmPilot) 2f else 9f, row, rowFill, surface = true)
         fill(canvas, 10f, 55f, 270f, 95f, selectedRadius, selected, selectionFill, surface = true)
         outline(canvas, 10.5f, 55.5f, 269.5f, 94.5f, selectedRadius, selectedOutline)
-        fill(canvas, 17f, 17f, 46f, 46f, if (windows95) 0f else if (palmPilot) 2f else if (ocarina) 6f else 7f, ColorUtils.setAlphaComponent(text, 20))
-        fill(canvas, 17f, 61f, 46f, 90f, if (windows95) 0f else if (palmPilot) 2f else 7f, ColorUtils.setAlphaComponent(selectedText, 28))
+        fill(canvas, 17f, 17f, 46f, 46f, if (palmPilot) 2f else 7f, ColorUtils.setAlphaComponent(text, 20))
+        fill(canvas, 17f, 61f, 46f, 90f, if (palmPilot) 2f else 7f, ColorUtils.setAlphaComponent(selectedText, 28))
         resultIcon?.draw(canvas)
         matchIcon?.draw(canvas)
         label(canvas, normalLabel, 54f, 37f, text)
@@ -173,8 +167,8 @@ internal class ThemePreviewDrawable(context: Context, private val candidate: Pre
 
         paint.color = outline
         canvas.drawLine(12f, 100f, 268f, 100f, paint)
-        fill(canvas, 10f, 106f, 270f, 140f, if (windows95) 0f else if (palmPilot) 2f else 9f, dock, dockFill, surface = true)
-        outline(canvas, 10.5f, 106.5f, 269.5f, 139.5f, if (windows95) 0f else if (palmPilot) 2f else 9f, outline)
+        fill(canvas, 10f, 106f, 270f, 140f, if (palmPilot) 2f else 9f, dock, dockFill, surface = true)
+        outline(canvas, 10.5f, 106.5f, 269.5f, 139.5f, if (palmPilot) 2f else 9f, outline)
         search?.draw(canvas)
         val cursorLeft = 51f + label(canvas, searchLabel, 46f, 128f, text)
         fill(canvas, cursorLeft, 113f, cursorLeft + 1.5f, 131f, 0f, cursor)
@@ -242,10 +236,7 @@ internal class ThemePreviewDrawable(context: Context, private val candidate: Pre
         }
 
     private fun icon(context: Context, resource: Int, left: Int, top: Int, right: Int, bottom: Int) =
-        (if (isOcarinaPreview) OcarinaIconDrawable(context, resource, right - left)
-        else if (iosSpotlight) IosSpotlightIconDrawable(context, resource, right - left)
-        else if (nothingUi) NothingUiIconDrawable(context, resource, right - left)
-        else if (windows95) Windows95IconDrawable(context, resource, right - left)
+        (if (nothingUi) NothingUiIconDrawable(context, resource, right - left)
         else if (candidate == Prefs.LauncherTheme.MATERIAL_EXPRESSIVE) MaterialExpressiveIconDrawable(context, resource, right - left)
         else if (candidate == Prefs.LauncherTheme.NEO_BRUTALISM) NeoBrutalismIconDrawable(context, resource, right - left)
         else if (candidate == Prefs.LauncherTheme.BLOCKBUSTER) BlockbusterIconDrawable(context, resource, right - left)

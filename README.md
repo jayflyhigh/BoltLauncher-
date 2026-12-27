@@ -31,7 +31,7 @@ Bolt Launcher is a search-first Android launcher developed by **jayfly1293**. It
 ### 🎨 Themes and wallpaper
 
 - **Theme picker** — hold a blank part of the home screen, then choose **Appearance → Theme**. Preview each theme before applying it.
-- **Built-in themes** — Default, Cozy Quest, E-Ink, Frosted Glass, Liquid Glass, Paper Notebook, Seattle Seahawks, Smoked Glass, Wii U, and Windows XP.
+- **Built-in themes** — Default, Blockbuster, Cozy Quest, Frosted Glass, Liquid Glass, Material Expressive, Neo Brutalism, Nothing UI, Palm Pilot, Paper Notebook, Wii U, and Windows XP.
 - **Themed search UI** — themes style result rows, highlights, icons, search hints, and the handheld picker.
 - **Wallpaper tools** — choose and crop a home wallpaper. In Default, use **Scan Wallpaper** to match the current wallpaper or a chosen image, preview a palette, invert its colors, or reset the sampled colors.
 - **Launcher settings** — choose light or dark app mode, adjust text size and bold text, show or hide the status bar, and manage automatic keyboard and daily-wallpaper settings.
@@ -111,17 +111,15 @@ Hold the **lightning icon** on the home screen to open **Handhelds**. The picker
 
 The same search in each theme, captured in Bolt Launcher.
 
-| Default | Cozy Quest | E-Ink |
+| Default | Cozy Quest | Wii U |
 | --- | --- | --- |
-| <img src="docs/screenshots/themes/default.webp" width="240" alt="Bolt Launcher regular search in the Default theme"> | <img src="docs/screenshots/themes/cozy-quest.webp" width="240" alt="Bolt Launcher regular search in the Cozy Quest theme"> | <img src="docs/screenshots/themes/e-ink.webp" width="240" alt="Bolt Launcher regular search in the E-Ink theme"> |
+| <img src="docs/screenshots/themes/default.webp" width="240" alt="Bolt Launcher regular search in the Default theme"> | <img src="docs/screenshots/themes/cozy-quest.webp" width="240" alt="Bolt Launcher regular search in the Cozy Quest theme"> | <img src="docs/screenshots/themes/wii-u.webp" width="240" alt="Bolt Launcher regular search in the Wii U theme"> |
 
 | Frosted Glass | Liquid Glass | Paper Notebook |
 | --- | --- | --- |
 | <img src="docs/screenshots/themes/frosted-glass.webp" width="240" alt="Bolt Launcher regular search in the Frosted Glass theme"> | <img src="docs/screenshots/themes/liquid-glass.webp" width="240" alt="Bolt Launcher regular search in the Liquid Glass theme"> | <img src="docs/screenshots/themes/paper-notebook.webp" width="240" alt="Bolt Launcher regular search in the Paper Notebook theme"> |
 
-| Smoked Glass | Wii U | Windows XP |
-| --- | --- | --- |
-| <img src="docs/screenshots/themes/smoked-glass.webp" width="240" alt="Bolt Launcher regular search in the Smoked Glass theme"> | <img src="docs/screenshots/themes/wii-u.webp" width="240" alt="Bolt Launcher regular search in the Wii U theme"> | <img src="docs/screenshots/themes/windows-xp.webp" width="240" alt="Bolt Launcher regular search in the Windows XP theme"> |
+Windows XP now uses a larger, remastered full-color icon set with a green Start-inspired Thunder button.
 
 ## Build from source
 

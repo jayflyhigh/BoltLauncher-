@@ -42,11 +42,6 @@ internal class SearchDestinationAdapter(
             WallpaperThemeColors.from(binding.root.context)?.let {
                 binding.root.background = it.rowBackground(binding.root.context)
             }
-            if (Prefs(binding.root.context).launcherTheme == Prefs.LauncherTheme.E_INK) {
-                binding.destinationBadge.isDuplicateParentStateEnabled = true
-                binding.destinationBadge.layoutParams.height =
-                    binding.root.resources.getDimensionPixelSize(R.dimen.bolt_eink_chip_height)
-            }
         }
     }
 
@@ -73,25 +68,12 @@ internal fun TextView.styleAliasBadge(color: Int, usesPresetColor: Boolean = fal
     setTextColor(Color.WHITE)
     val theme = Prefs(context).launcherTheme
     when (theme) {
-        Prefs.LauncherTheme.IOS_SPOTLIGHT -> {
-            background = InAppSearch.background(0xFF36465C.toInt(), density).apply {
-                cornerRadius = 18f * density
-                setStroke(stroke, 0xFF648BC0.toInt())
-            }
-        }
         Prefs.LauncherTheme.NOTHING_UI -> {
             background = InAppSearch.background(0xFF252525.toInt(), density).apply {
                 cornerRadius = 18f * density
                 setStroke(stroke, 0xFF777777.toInt())
             }
         }
-        Prefs.LauncherTheme.WINDOWS_95 -> {
-            background = InAppSearch.background(0xFF000080.toInt(), density).apply {
-                cornerRadius = 0f
-                setStroke(stroke, 0xFF808080.toInt())
-            }
-        }
-        Prefs.LauncherTheme.E_INK -> setBackgroundResource(R.drawable.bolt_eink_alias)
         Prefs.LauncherTheme.DEFAULT, Prefs.LauncherTheme.PAPER_NOTEBOOK, Prefs.LauncherTheme.COZY_QUEST -> {
             val opaqueColor = if (theme == Prefs.LauncherTheme.COZY_QUEST && usesPresetColor) {
                 androidx.core.content.ContextCompat.getColor(context, R.color.bolt_cozy_chip)
@@ -141,12 +123,6 @@ internal fun TextView.styleAliasBadge(color: Int, usesPresetColor: Boolean = fal
                 colors?.let { setStroke(stroke, it.outline) }
             }
         }
-        Prefs.LauncherTheme.SMOKED_GLASS -> {
-            val surface = context.getColorFromAttr(R.attr.boltSmokedControlColor)
-            background = InAppSearch.background(surface, density).apply {
-                setStroke(stroke, ColorUtils.blendARGB(color, Color.WHITE, 0.35f))
-            }
-        }
         Prefs.LauncherTheme.FROSTED_GLASS -> {
             background = GradientDrawable(
                 GradientDrawable.Orientation.TOP_BOTTOM,
@@ -191,30 +167,6 @@ internal fun TextView.styleAliasBadge(color: Int, usesPresetColor: Boolean = fal
             ).apply {
                 cornerRadius = 9f * density
                 setStroke(stroke, ColorUtils.blendARGB(color, 0xFF75DDFF.toInt(), 0.58f))
-            }
-        }
-        Prefs.LauncherTheme.OCARINA -> {
-            val forest = 0xFF24483A.toInt()
-            val deepForest = 0xFF18382E.toInt()
-            background = GradientDrawable(
-                GradientDrawable.Orientation.TOP_BOTTOM,
-                intArrayOf(forest, deepForest),
-            ).apply {
-                cornerRadius = 8f * density
-                setStroke(stroke, 0xFFD8B65A.toInt())
-            }
-            setTextColor(0xFFF2E8C9.toInt())
-        }
-        Prefs.LauncherTheme.SEATTLE_SEAHAWKS -> {
-            background = GradientDrawable(
-                GradientDrawable.Orientation.TOP_BOTTOM,
-                intArrayOf(
-                    0xFF002244.toInt(),
-                    0xFF001532.toInt(),
-                ),
-            ).apply {
-                cornerRadius = 6f * density
-                setStroke(stroke, 0xFF69BE28.toInt())
             }
         }
     }

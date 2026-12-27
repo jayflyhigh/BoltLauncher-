@@ -35,7 +35,6 @@ class SearchSectionAdapter(private val title: String) : RecyclerView.Adapter<Sea
             letterSpacing = 0.04f
             typeface = when (theme) {
                 Prefs.LauncherTheme.COZY_QUEST -> Typeface.create("casual", Typeface.BOLD)
-                Prefs.LauncherTheme.E_INK -> Typeface.create("serif", Typeface.BOLD)
                 else -> Typeface.DEFAULT_BOLD
             }
             androidx.core.view.ViewCompat.setAccessibilityHeading(this, true)

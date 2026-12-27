@@ -20,20 +20,14 @@ internal object ThemeStartup {
         LauncherTheme.FROSTED_GLASS -> Profile(intArrayOf(72,79,83,86),2,y=0f,sx=.76f)
         LauncherTheme.LIQUID_GLASS -> Profile(intArrayOf(65,72,74,81),3,y=0f,sx=1.10f,sy=.65f,spring=1.5f)
         LauncherTheme.COZY_QUEST -> Profile(intArrayOf(60,64,67,76),4,y=22f,rotation=-5f,spring=1.1f)
-        LauncherTheme.E_INK -> Profile(intArrayOf(48,55,52,60),5,y=0f)
         LauncherTheme.PALM_PILOT -> Profile(intArrayOf(67,64,72,76),6,y=0f)
         LauncherTheme.MATERIAL_EXPRESSIVE -> Profile(intArrayOf(57,64,71,76),7,y=18f,sx=.9f,sy=.68f,spring=1.4f)
         LauncherTheme.NEO_BRUTALISM -> Profile(intArrayOf(45,48,52,57),8,x=12f,y=14f,rotation=-2.5f)
         LauncherTheme.BLOCKBUSTER -> Profile(intArrayOf(48,55,58,65),9,y=24f,sy=.38f)
-        LauncherTheme.OCARINA -> Profile(intArrayOf(69,72,76,81),10,y=12f,sx=.78f,sy=.55f,rotation=-5f)
         LauncherTheme.PAPER_NOTEBOOK -> Profile(intArrayOf(60,67,69,74),11,y=0f,sx=.32f)
-        LauncherTheme.SMOKED_GLASS -> Profile(intArrayOf(43,50,58,62),12,y=-28f)
-        LauncherTheme.IOS_SPOTLIGHT -> Profile(intArrayOf(72,76,81,84),13,y=12f,sx=.96f,sy=.86f,spring=.65f)
         LauncherTheme.NOTHING_UI -> Profile(intArrayOf(60,72,67,79),14,y=10f,sx=.96f,sy=.92f)
-        LauncherTheme.WINDOWS_95 -> Profile(intArrayOf(55,62,66,71),15,y=0f,sy=.2f)
         LauncherTheme.WINDOWS_XP -> Profile(intArrayOf(65,69,72,77),16,y=24f,sy=.45f)
         LauncherTheme.WII_U -> Profile(intArrayOf(67,71,74,79),17,y=0f,sx=.75f,sy=.75f,spring=2f)
-        LauncherTheme.SEATTLE_SEAHAWKS -> Profile(intArrayOf(46,46,53,58),18,x=-44f,y=0f,spring=1.1f)
     }
     fun prepare(view: View, theme: LauncherTheme) {
         val p=profile(theme)
@@ -48,7 +42,7 @@ internal object ThemeStartup {
         val p=profile(theme)
         return when {
             p.spring > 0f -> OvershootInterpolator(p.spring)
-            theme == LauncherTheme.E_INK || theme == LauncherTheme.PALM_PILOT || theme == LauncherTheme.WINDOWS_95 -> LinearInterpolator()
+            theme == LauncherTheme.PALM_PILOT -> LinearInterpolator()
             else -> PathInterpolator(.18f,.8f,.22f,1f)
         }
     }
