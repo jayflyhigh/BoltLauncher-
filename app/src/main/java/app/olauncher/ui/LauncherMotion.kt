@@ -84,31 +84,9 @@ internal object LauncherMotion {
                 LauncherTheme.PALM_PILOT -> {
                     play(fade(0.45f), 120L, LinearInterpolator())
                 }
-                LauncherTheme.E_INK -> {
-                    // A quick two-tone refresh with no spatial movement.
-                    play(fade(0.40f), 145L, PathInterpolator(
-                        Path().apply {
-                            moveTo(0f, 0f)
-                            lineTo(0.20f, 0.12f)
-                            lineTo(0.21f, 0.72f)
-                            lineTo(0.70f, 0.72f)
-                            lineTo(0.71f, 1f)
-                            lineTo(1f, 1f)
-                        },
-                    ))
-                }
                 LauncherTheme.PAPER_NOTEBOOK -> {
                     val spine = if (end > 0) 0f else 1f
                     play(scale(0.32f, 1f, pivotX = spine), 290L, DecelerateInterpolator(1.65f))
-                }
-                LauncherTheme.SMOKED_GLASS -> {
-                    play(slide(0f, -28f), 320L, DecelerateInterpolator(1.25f))
-                    play(fade(0.15f), 320L, AccelerateInterpolator())
-                }
-                LauncherTheme.IOS_SPOTLIGHT -> {
-                    play(scale(0.96f, 0.86f, pivotY = 1f), 320L, OvershootInterpolator(0.65f))
-                    play(slide(0f, 12f), 320L, PathInterpolator(0.2f, 0.8f, 0.2f, 1f))
-                    play(fade(0.15f), 210L, DecelerateInterpolator())
                 }
                 LauncherTheme.NOTHING_UI -> {
                     val curve = PathInterpolator(0.22f, 0.0f, 0.12f, 1f)
@@ -116,19 +94,9 @@ internal object LauncherMotion {
                     play(slide(0f, 10f), 240L, curve)
                     play(fade(0.18f), 155L, LinearInterpolator())
                 }
-                LauncherTheme.WINDOWS_95 -> {
-                    play(scale(1f, 0.2f, pivotY = 1f), 140L, LinearInterpolator())
-                }
-                LauncherTheme.WINDOWS_XP -> {
-                    play(scale(1f, 0.45f, pivotY = 1f), 220L, DecelerateInterpolator())
-                    play(slide(0f, 24f), 220L, DecelerateInterpolator())
-                }
                 LauncherTheme.WII_U -> {
                     play(scale(0.75f, 0.75f), 310L, OvershootInterpolator(2.4f))
                     play(fade(0.65f), 140L)
-                }
-                LauncherTheme.SEATTLE_SEAHAWKS -> {
-                    play(slide(-44f * end, 0f), 235L, OvershootInterpolator(1.1f))
                 }
                 LauncherTheme.NEO_BRUTALISM -> {
                     // Printed cards snap into registration, with a brief hard stop.
@@ -148,13 +116,6 @@ internal object LauncherMotion {
                     play(slide(0f, 24f), 240L, DecelerateInterpolator())
                     play(scale(1f, 0.38f, pivotY = 1f), 240L, DecelerateInterpolator())
                     play(fade(0.35f), 180L, LinearInterpolator())
-                }
-                LauncherTheme.OCARINA -> {
-                    // Inventory-page style swing and unfurl, inspired by the N64 pause menu.
-                    play(fade(0.28f), 270L, DecelerateInterpolator())
-                    play(scale(0.78f, 0.55f, pivotY = 1f), 300L, DecelerateInterpolator(1.7f))
-                    play(RotateAnimation(-5f * end, 0f, center, 0.5f, center, 1f), 300L)
-                    play(slide(0f, 12f), 300L)
                 }
             }
         }
@@ -196,13 +157,6 @@ internal object LauncherMotion {
         if (!animate) background?.jumpToCurrentState()
         if (changed && selected && animate && isEnabled(view.context)) {
             when (app.olauncher.data.Prefs(view.context).launcherTheme) {
-                LauncherTheme.IOS_SPOTLIGHT -> view.startAnimation(
-                    ScaleAnimation(0.97f, 1f, 0.97f, 1f,
-                        Animation.RELATIVE_TO_SELF, 0.5f, Animation.RELATIVE_TO_SELF, 0.5f).apply {
-                        duration = 220L
-                        interpolator = OvershootInterpolator(0.7f)
-                    }
-                )
                 LauncherTheme.NOTHING_UI -> view.startAnimation(
                     ScaleAnimation(0.975f, 1f, 0.94f, 1f,
                         Animation.RELATIVE_TO_SELF, 0.5f, Animation.RELATIVE_TO_SELF, 0.5f).apply {
@@ -230,14 +184,6 @@ internal object LauncherMotion {
             app.olauncher.data.Prefs(view.context).launcherTheme == LauncherTheme.BLOCKBUSTER) {
             view.startAnimation(TranslateAnimation(8f * view.resources.displayMetrics.density, 0f, 0f, 0f).apply {
                 duration = 135L
-                interpolator = DecelerateInterpolator()
-            })
-        }
-        if (changed && selected && animate && isEnabled(view.context) &&
-            app.olauncher.data.Prefs(view.context).launcherTheme == LauncherTheme.OCARINA) {
-            view.startAnimation(ScaleAnimation(0.97f, 1f, 0.97f, 1f,
-                Animation.RELATIVE_TO_SELF, 0.5f, Animation.RELATIVE_TO_SELF, 0.5f).apply {
-                duration = 170L
                 interpolator = DecelerateInterpolator()
             })
         }

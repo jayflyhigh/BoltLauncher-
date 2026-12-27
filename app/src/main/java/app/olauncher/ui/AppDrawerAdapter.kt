@@ -454,9 +454,8 @@ class AppDrawerAdapter(
 
         private val theme = Prefs(binding.root.context).launcherTheme
         private val paperNotebook = theme == Prefs.LauncherTheme.PAPER_NOTEBOOK
-        private val eInk = theme == Prefs.LauncherTheme.E_INK
         private val cozyQuest = theme == Prefs.LauncherTheme.COZY_QUEST
-        private val allowsTwoLineNames = paperNotebook || eInk || cozyQuest
+        private val allowsTwoLineNames = paperNotebook || cozyQuest
 
         init {
             if (cozyQuest) binding.root.setBackgroundResource(R.drawable.bolt_cozy_selected)
@@ -464,7 +463,7 @@ class AppDrawerAdapter(
                 binding.root.minimumHeight = binding.root.resources.getDimensionPixelSize(R.dimen.bolt_search_result_height)
                 binding.root.layoutParams.height = android.view.ViewGroup.LayoutParams.WRAP_CONTENT
                 binding.appTitle.layoutParams.height = android.view.ViewGroup.LayoutParams.WRAP_CONTENT
-                if (eInk || cozyQuest) {
+                if (cozyQuest) {
                     (binding.appTitle.layoutParams as android.widget.FrameLayout.LayoutParams).gravity =
                         android.view.Gravity.CENTER_VERTICAL
                 }
@@ -517,15 +516,8 @@ class AppDrawerAdapter(
                         searchAppInfo.setCozyActionIcon(R.drawable.bolt_cozy_info)
                         searchUninstall.setCozyActionIcon(R.drawable.bolt_cozy_delete)
                     }
-                    Prefs.LauncherTheme.WINDOWS_XP -> {
-                        searchRename.setXpIcon(R.drawable.xp_rename)
-                        searchPlayStore.setXpIcon(R.drawable.xp_store)
-                        searchAddAlias.setXpIcon(R.drawable.xp_alias)
-                        searchAppInfo.setXpIcon(R.drawable.xp_info)
-                        searchUninstall.setXpIcon(R.drawable.xp_delete)
-                    }
                     Prefs.LauncherTheme.PALM_PILOT, Prefs.LauncherTheme.LIQUID_GLASS, Prefs.LauncherTheme.WII_U,
-                    Prefs.LauncherTheme.IOS_SPOTLIGHT, Prefs.LauncherTheme.NOTHING_UI, Prefs.LauncherTheme.WINDOWS_95, Prefs.LauncherTheme.MATERIAL_EXPRESSIVE, Prefs.LauncherTheme.NEO_BRUTALISM, Prefs.LauncherTheme.BLOCKBUSTER, Prefs.LauncherTheme.OCARINA, Prefs.LauncherTheme.SEATTLE_SEAHAWKS -> {
+                    Prefs.LauncherTheme.NOTHING_UI, Prefs.LauncherTheme.MATERIAL_EXPRESSIVE, Prefs.LauncherTheme.NEO_BRUTALISM, Prefs.LauncherTheme.BLOCKBUSTER -> {
                         searchRename.setAppActionTileIcon(R.drawable.ic_rename)
                         searchPlayStore.setAppActionTileIcon(R.drawable.bolt_play_store_icon)
                         searchAddAlias.setAppActionTileIcon(R.drawable.bolt_add_alias_icon)
@@ -543,7 +535,7 @@ class AppDrawerAdapter(
                         for (button in listOf(searchRename, searchPlayStore, searchAddAlias, searchAppInfo)) {
                             button.imageTintList = tint
                         }
-                        searchUninstall.imageTintList = if (eInk || wallpaperColors != null) tint else
+                        searchUninstall.imageTintList = if (wallpaperColors != null) tint else
                             AppCompatResources.getColorStateList(context, R.color.bolt_app_uninstall_tint)
                     }
                 }
@@ -727,8 +719,7 @@ class AppDrawerAdapter(
                 )
                 val cached = iconCache.get(key)
                 val initialIcon = cached?.newDrawable(root.resources) ?: root.context.packageManager.defaultActivityIcon
-                val spotlight = Prefs(root.context).launcherTheme == Prefs.LauncherTheme.IOS_SPOTLIGHT
-                appIcon.setImageDrawable(if (spotlight) IosAppIconDrawable(initialIcon) else initialIcon)
+                appIcon.setImageDrawable(initialIcon)
                 if (cached == null) {
                     val context = root.context.applicationContext
                     val resources = root.resources
@@ -763,7 +754,7 @@ class AppDrawerAdapter(
                         }
                         ensureActive()
                         icon?.constantState?.let { iconCache.put(key, it) }
-                        if (icon != null) appIcon.setImageDrawable(if (spotlight) IosAppIconDrawable(icon) else icon)
+                        if (icon != null) appIcon.setImageDrawable(icon)
                     }
                 }
             } else {

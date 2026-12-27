@@ -217,30 +217,28 @@ class Prefs(context: Context) {
         FROSTED_GLASS("frosted_glass", R.string.bolt_frosted_glass, R.style.FrostedGlassOverlay),
         LIQUID_GLASS("liquid_glass", R.string.bolt_liquid_glass, R.style.LiquidGlassOverlay),
         COZY_QUEST("cozy_quest", R.string.bolt_cozy, R.style.CozyQuestOverlay),
-        E_INK("e_ink", R.string.bolt_eink, R.style.EInkOverlay),
         PALM_PILOT("palm_pilot", R.string.bolt_palm_pilot, R.style.PalmPilotOverlay),
         MATERIAL_EXPRESSIVE("material_expressive", R.string.bolt_material_expressive, R.style.MaterialExpressiveOverlay),
         NEO_BRUTALISM("neo_brutalism", R.string.bolt_neo_brutalism, R.style.NeoBrutalismOverlay),
         BLOCKBUSTER("blockbuster", R.string.bolt_blockbuster, R.style.BlockbusterOverlay),
-        OCARINA("ocarina", R.string.bolt_ocarina, R.style.OcarinaOverlay),
         PAPER_NOTEBOOK("paper_notebook", R.string.bolt_paper_notebook, R.style.PaperNotebookOverlay),
-        SMOKED_GLASS("smoked_glass", R.string.bolt_smoked_glass, R.style.SmokedGlassOverlay),
-        IOS_SPOTLIGHT("ios_spotlight", R.string.bolt_ios_spotlight, R.style.IosSpotlightOverlay),
         NOTHING_UI("nothing_ui", R.string.bolt_nothing_ui, R.style.NothingUiOverlay),
-        WINDOWS_95("windows_95", R.string.bolt_windows_95, R.style.Windows95Overlay),
-        WINDOWS_XP("windows_xp", R.string.bolt_windows_xp, R.style.WindowsXpOverlay),
-        WII_U("wii_u", R.string.bolt_wii_u, R.style.WiiUOverlay),
-        SEATTLE_SEAHAWKS("seattle_seahawks", R.string.bolt_seattle_seahawks, R.style.SeattleSeahawksOverlay),
+        WII_U("wii_u", R.string.bolt_wii_u, R.style.WiiUOverlay);
+
+        companion object {
+            internal fun fromSavedKey(key: String): LauncherTheme =
+                entries.firstOrNull { it.key == key && it != WALLPAPER } ?: DEFAULT
+        }
     }
 
     var launcherTheme: LauncherTheme
         get() {
             val saved = prefs.getString("LAUNCHER_THEME", null)
             if (saved != null) {
-                val restored = LauncherTheme.entries.firstOrNull { it.key == saved } ?: LauncherTheme.DEFAULT
-                // Wallpaper scans customize Default; migrate older generated-wallpaper
-                // theme selections without losing their saved palette data.
-                if (restored == LauncherTheme.WALLPAPER) {
+                val restored = LauncherTheme.fromSavedKey(saved)
+                // Retired or legacy wallpaper theme keys migrate to Default without
+                // losing wallpaper palette data or other launcher preferences.
+                if (restored.key != saved) {
                     prefs.edit { putString("LAUNCHER_THEME", LauncherTheme.DEFAULT.key) }
                     return LauncherTheme.DEFAULT
                 }
